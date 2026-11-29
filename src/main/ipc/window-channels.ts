@@ -380,6 +380,7 @@ export const windowEvents = (ctx: WindowContext): EventHandlers<never> => {
         extensionsSetPopupHeight: (height) =>
             Effect.sync(() => overlays.setExtensionsHeight(height)),
         downloadsToggle: (anchor) => Effect.sync(() => overlays.toggleDownloads(anchor)),
+        downloadsShow: (anchor) => Effect.sync(() => overlays.showDownloads(anchor)),
         downloadsClose: () => Effect.sync(() => overlays.closeDownloads()),
         downloadsSetPopupHeight: (height) => Effect.sync(() => overlays.setDownloadsHeight(height)),
         favoritesToggle: ({ anchor, mode, favoriteId }) =>

@@ -82,6 +82,7 @@ export const EVENTS = {
     extensionsSetPopupHeight: "arbor:extensions:popup-height",
     extensionsMenu: "arbor:extensions:menu",
     downloadsToggle: "arbor:downloads:toggle",
+    downloadsShow: "arbor:downloads:show",
     downloadsClose: "arbor:downloads:close",
     downloadsSetPopupHeight: "arbor:downloads:popup-height",
     favoritesToggle: "arbor:favorites:toggle",

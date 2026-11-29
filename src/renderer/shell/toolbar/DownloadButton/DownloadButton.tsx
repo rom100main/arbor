@@ -21,14 +21,23 @@ export const DownloadButton = () => {
     const [seen, setSeen] = createSignal<ReadonlySet<DownloadId>>(new Set())
     // Restored downloads finished while Arbor was closed: they are not news.
     let seeded = false
+    let knownIds = new Set<DownloadId>()
 
     const apply = (next: DownloadsSnapshot): void => {
-        setSnapshot(next)
-        if (seeded) return
-        seeded = true
-        setSeen(
-            new Set(next.items.filter((item) => item.state === "completed").map((item) => item.id)),
+        const started = next.items.some(
+            (item) => !knownIds.has(item.id) && (seeded || isActive(item)),
         )
+        knownIds = new Set(next.items.map((item) => item.id))
+        setSnapshot(next)
+        if (!seeded) {
+            seeded = true
+            setSeen(
+                new Set(
+                    next.items.filter((item) => item.state === "completed").map((item) => item.id),
+                ),
+            )
+        }
+        if (started) openPopup(false)
     }
 
     // Subscribe before reading, so a push during the read is not lost.
@@ -62,7 +71,7 @@ export const DownloadButton = () => {
 
     let button: HTMLButtonElement | undefined
 
-    const toggle = (): void => {
+    const openPopup = (toggle: boolean): void => {
         if (!button) return
         // Opening the list counts every finished item as seen.
         setSeen((current) => {
@@ -73,7 +82,12 @@ export const DownloadButton = () => {
             return next
         })
         const rect = button.getBoundingClientRect()
-        window.arbor.downloadsToggle({ x: rect.x, y: rect.y, width: rect.width })
+        const bar = button.closest<HTMLElement>(".toolbar")
+        const transform = bar ? getComputedStyle(bar).transform : "none"
+        const offset = transform === "none" ? 0 : new DOMMatrixReadOnly(transform).m42
+        const anchor = { x: rect.x, y: rect.y - offset, width: rect.width }
+        if (toggle) window.arbor.downloadsToggle(anchor)
+        else window.arbor.downloadsShow(anchor)
     }
 
     return (
@@ -85,7 +99,7 @@ export const DownloadButton = () => {
             dataActive={active().length > 0 ? "true" : "false"}
             dataUnseen={unseen() ? "true" : "false"}
             ref={(el) => (button = el)}
-            onClick={toggle}
+            onClick={() => openPopup(true)}
         >
             <span class="download-glyph" aria-hidden="true">
                 <Icon name="download" />

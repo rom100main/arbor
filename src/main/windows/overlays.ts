@@ -100,6 +100,7 @@ export interface Overlays {
     readonly setExtensionsHeight: (height: number) => void
 
     readonly toggleDownloads: (anchor: Anchor) => void
+    readonly showDownloads: (anchor: Anchor) => void
     readonly closeDownloads: () => void
     readonly setDownloadsHeight: (height: number) => void
 
@@ -295,13 +296,8 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
         })
     }
 
-    const toggleDownloads = (anchor: Anchor): void => {
-        if (alive(downloads)) {
-            closeDownloads()
-            return
-        }
-        // Clicking the button to close an open popup races with its blur-close.
-        if (dismissed.suppressed("downloads")) return
+    const showDownloads = (anchor: Anchor): void => {
+        if (alive(downloads)) return
         downloadsAnchor = anchor
         downloadsHeight = DOWNLOADS_POPUP_DEFAULT_HEIGHT
         const created = overlayWindow(win, {
@@ -320,6 +316,16 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
         placeDownloads()
         created.show()
         syncToolbarPopup()
+    }
+
+    const toggleDownloads = (anchor: Anchor): void => {
+        if (alive(downloads)) {
+            closeDownloads()
+            return
+        }
+        // Clicking the button to close an open popup races with its blur-close.
+        if (dismissed.suppressed("downloads")) return
+        showDownloads(anchor)
     }
 
     // --- favorites popup (add/edit via star, list via button)
@@ -643,6 +649,7 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
             placeExtensions()
         },
         toggleDownloads,
+        showDownloads,
         closeDownloads: () => closeDownloads(),
         setDownloadsHeight: (height) => {
             if (!Number.isFinite(height) || height <= 0) return

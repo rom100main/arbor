@@ -312,6 +312,7 @@ export const Events = {
     extensionsSetPopupHeight: event(Schema.Finite),
     extensionsMenu: event(ExtensionMenuRequest),
     downloadsToggle: event(Anchor),
+    downloadsShow: event(Anchor),
     downloadsClose: event(),
     downloadsSetPopupHeight: event(Schema.Finite),
     favoritesToggle: event(

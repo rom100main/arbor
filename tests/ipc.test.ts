@@ -105,6 +105,7 @@ const quietEvents: EventHandlers<never> = {
     extensionsSetPopupHeight: () => Effect.void,
     extensionsMenu: () => Effect.void,
     downloadsToggle: () => Effect.void,
+    downloadsShow: () => Effect.void,
     downloadsClose: () => Effect.void,
     downloadsSetPopupHeight: () => Effect.void,
     favoritesToggle: () => Effect.void,
