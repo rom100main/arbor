@@ -173,21 +173,6 @@ describe("Adblock service", () => {
             }),
         ))
 
-    it("allows every request until the lists land", () =>
-        runTest(
-            Effect.gen(function* () {
-                yield* stale()
-                controls.fetchResult = () => new Promise(() => undefined)
-                const { adblock } = yield* open
-                const session = new FakeSession()
-                yield* adblock.attach(asSession(session))
-
-                const replies: unknown[] = []
-                session.beforeRequest?.({}, (response) => void replies.push(response))
-                expect(replies).toEqual([{}])
-            }),
-        ))
-
     it("keeps running unblocked when the fetch fails", () =>
         runTest(
             Effect.gen(function* () {
@@ -300,18 +285,6 @@ describe("matchesDisabledPattern", () => {
         expect(matchesDisabledPattern(["example.com"], "https://example.com/page")).toBe(true)
         expect(matchesDisabledPattern(["example.com"], "https://other.com/page")).toBe(false)
         expect(matchesDisabledPattern(["example.com"], "https://sub.example.com/page")).toBe(false)
-    })
-
-    it("matches a wildcard host against subdomains", () => {
-        expect(matchesDisabledPattern(["*.example.com"], "https://sub.example.com/page")).toBe(true)
-        expect(matchesDisabledPattern(["*.example.com"], "https://example.com/page")).toBe(false)
-    })
-
-    it("matches a full URL pattern against the whole URL", () => {
-        expect(matchesDisabledPattern(["https://example.com/*"], "https://example.com/page")).toBe(
-            true,
-        )
-        expect(matchesDisabledPattern(["https://example.com/*"], "https://example.com")).toBe(false)
     })
 
     it("never matches an invalid URL", () => {

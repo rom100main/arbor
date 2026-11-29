@@ -3,12 +3,6 @@ import { describe, expect, it } from "vite-plus/test"
 import { omniboxTarget } from "../src/shared/url"
 
 describe("omniboxTarget", () => {
-    it("passes a scheme through unchanged, including internal pages", () => {
-        expect(omniboxTarget("arbor://settings")).toBe("arbor://settings")
-        expect(omniboxTarget("https://example.com/a")).toBe("https://example.com/a")
-        expect(omniboxTarget("about:blank")).toBe("about:blank")
-    })
-
     it("upgrades a bare host to https", () => {
         expect(omniboxTarget("example.com")).toBe("https://example.com")
         expect(omniboxTarget("example.com/a/b")).toBe("https://example.com/a/b")

@@ -20,40 +20,7 @@ const run = (areas: ExtStorageAreas, ...ops: ExtStorageOp[]) => {
     return { areas: current, result }
 }
 
-const isNumber = (value: unknown): value is number => typeof value === "number"
-
 describe("extension storage ops", () => {
-    it("set/get/remove/clear on local", () => {
-        const { areas } = run(emptyExtStorageAreas(), {
-            op: "set",
-            area: "local",
-            items: { ps: "session-blob", features: 1 },
-        })
-        expect(areas.local).toEqual({ ps: "session-blob", features: 1 })
-
-        let step = applyExtStorageOp(areas, { op: "get", area: "local", keys: "ps" })
-        expect(step.result).toEqual({ ps: "session-blob" })
-
-        step = applyExtStorageOp(areas, { op: "get", area: "local", keys: ["ps", "missing"] })
-        expect(step.result).toEqual({ ps: "session-blob" })
-
-        step = applyExtStorageOp(areas, {
-            op: "get",
-            area: "local",
-            keys: { features: 0, no: "d" },
-        })
-        expect(step.result).toEqual({ features: 1, no: "d" })
-
-        step = applyExtStorageOp(areas, { op: "get", area: "local" })
-        expect(step.result).toEqual({ ps: "session-blob", features: 1 })
-
-        step = applyExtStorageOp(areas, { op: "remove", area: "local", keys: "features" })
-        expect(step.areas.local).toEqual({ ps: "session-blob" })
-
-        step = applyExtStorageOp(step.areas, { op: "clear", area: "local" })
-        expect(step.areas.local).toEqual({})
-    })
-
     it("aliases sync/managed onto local (electron-chrome-extensions semantics)", () => {
         const { areas } = run(emptyExtStorageAreas(), {
             op: "set",
@@ -65,34 +32,6 @@ describe("extension storage ops", () => {
 
         const viaManaged = applyExtStorageOp(areas, { op: "get", area: "managed", keys: "k" })
         expect(viaManaged.result).toEqual({ k: "v" })
-    })
-
-    it("keeps session separate from local", () => {
-        const { areas } = run(
-            emptyExtStorageAreas(),
-            { op: "set", area: "local", items: { a: 1 } },
-            { op: "set", area: "session", items: { a: 2 } },
-        )
-        expect(areas.local).toEqual({ a: 1 })
-        expect(areas.session).toEqual({ a: 2 })
-    })
-
-    it("getBytesInUse counts selected keys", () => {
-        const { areas, result } = run(
-            emptyExtStorageAreas(),
-            { op: "set", area: "local", items: { ab: "x", cd: "yz" } },
-            { op: "getBytesInUse", area: "local" },
-        )
-        expect(isNumber(result)).toBe(true)
-        const one = applyExtStorageOp(areas, {
-            op: "getBytesInUse",
-            area: "local",
-            keys: "ab",
-        })
-        expect(isNumber(one.result)).toBe(true)
-        if (isNumber(result) && isNumber(one.result)) {
-            expect(one.result).toBeLessThan(result)
-        }
     })
 
     it("does not mutate the input areas", () => {

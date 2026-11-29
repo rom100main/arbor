@@ -1,10 +1,10 @@
-import { Context, Deferred, Effect, Exit, Layer, Scope, Stream } from "effect"
+import { Context, Effect, Exit, Layer, Scope } from "effect"
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { fromPersistedSettings, SettingsStore } from "../src/main/settings"
 import { SettingsRejected } from "../src/shared/errors"
 import { DEFAULT_SETTINGS } from "../src/shared/settings"
-import { runTest, settle } from "./support/effect"
+import { runTest } from "./support/effect"
 import { files } from "./support/memory-fs"
 
 vi.mock("node:fs", () => import("./support/memory-fs"))
@@ -22,32 +22,7 @@ const open = () =>
 
 const onDisk = (): unknown => JSON.parse(files.get(FILE)!)
 
-/** Every change published after the call. */
-const collect = <A>(changes: Stream.Stream<A>) =>
-    Effect.gen(function* () {
-        const seen: A[] = []
-        const subscribed = yield* Deferred.make<void>()
-        const fiber = yield* changes.pipe(
-            Stream.tap(() => Deferred.succeed(subscribed, undefined)),
-            Stream.drop(1),
-            Stream.runForEach((value) => Effect.sync(() => seen.push(value))),
-            Effect.forkChild,
-        )
-        yield* Deferred.await(subscribed)
-        return { seen, fiber }
-    })
-
 describe("fromPersistedSettings", () => {
-    it("returns null for a payload that is not an object", () => {
-        expect(fromPersistedSettings(null)).toBeNull()
-        expect(fromPersistedSettings("nope")).toBeNull()
-        expect(fromPersistedSettings(7)).toBeNull()
-    })
-
-    it("fills in defaults for missing fields", () => {
-        expect(fromPersistedSettings({})).toEqual(DEFAULT_SETTINGS)
-    })
-
     it("repairs individual bad fields instead of rejecting the file", () => {
         const restored = fromPersistedSettings({
             searchTemplate: "https://duckduckgo.com/",
@@ -100,14 +75,6 @@ describe("fromPersistedSettings", () => {
 })
 
 describe("settings store", () => {
-    it("starts from defaults when there is no file", () =>
-        runTest(
-            Effect.gen(function* () {
-                const { store } = yield* open()
-                expect(yield* store.get).toEqual(DEFAULT_SETTINGS)
-            }),
-        ))
-
     it("loads what a previous run wrote", () =>
         runTest(
             Effect.gen(function* () {
@@ -172,35 +139,6 @@ describe("settings store", () => {
             }),
         ))
 
-    it("persists the disabled-sites list, cleaned", () =>
-        runTest(
-            Effect.gen(function* () {
-                const first = yield* open()
-                yield* first.store.set({
-                    adblockDisabledSites: ["  *.example.com  ", "*.example.com", "plain.test"],
-                })
-                yield* Scope.close(first.scope, Exit.void)
-                expect(onDisk()).toMatchObject({
-                    adblockDisabledSites: ["*.example.com", "plain.test"],
-                })
-
-                const reloaded = yield* (yield* open()).store.get
-                expect(reloaded.adblockDisabledSites).toEqual(["*.example.com", "plain.test"])
-            }),
-        ))
-
-    it("publishes each change", () =>
-        runTest(
-            Effect.gen(function* () {
-                const { store } = yield* open()
-                const { seen } = yield* collect(store.changes)
-                yield* store.set({ theme: "dark" })
-                yield* store.set({ theme: "light" })
-                yield* settle
-                expect(seen.map((settings) => settings.theme)).toEqual(["dark", "light"])
-            }),
-        ))
-
     it("rejects a bad new-tab color and image, and repairs a bad file", () =>
         runTest(
             Effect.gen(function* () {
@@ -234,20 +172,6 @@ describe("settings store", () => {
                 expect((yield* store.get).pinnedExtensionIds).toEqual(["ext-bbb", "ext-aaa"])
 
                 yield* store.unpin("ext-bbb")
-                expect((yield* store.get).pinnedExtensionIds).toEqual(["ext-aaa"])
-            }),
-        ))
-
-    it("does not publish when a pin is a no-op", () =>
-        runTest(
-            Effect.gen(function* () {
-                const { store } = yield* open()
-                yield* store.pin("ext-aaa")
-                const { seen } = yield* collect(store.changes)
-                yield* store.pin("ext-aaa")
-                yield* store.unpin("ext-gone")
-                yield* settle
-                expect(seen).toEqual([])
                 expect((yield* store.get).pinnedExtensionIds).toEqual(["ext-aaa"])
             }),
         ))

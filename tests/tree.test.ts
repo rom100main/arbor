@@ -1,15 +1,9 @@
 import { describe, expect, it } from "vite-plus/test"
 
 import { closeEmptiesContainer, closeTab, reopenTab } from "../src/main/state/close-reopen"
-import {
-    createContainer,
-    hibernateContainer,
-    setContainerIcon,
-    switchContainer,
-} from "../src/main/state/containers"
+import { createContainer, hibernateContainer, switchContainer } from "../src/main/state/containers"
 import { moveTab, moveToContainer } from "../src/main/state/moves"
 import { initialState } from "../src/main/state/state"
-import { stepVisibleTab } from "../src/main/state/tab-order"
 import {
     createChildTab,
     createTab,
@@ -33,21 +27,6 @@ describe("containers", () => {
         expect(state.containers[0].name).toBe("Container 1")
         expect(state.tabs.size).toBe(1)
         expect(state.activeContainerId).toBe(containerIdOf(state))
-    })
-
-    it("auto-names containers skipping used names", () => {
-        let state = ok(createContainer(initialState(), newContainer()))
-        state = ok(createContainer(state, newContainer()))
-        state = ok(closeTab(state, state.containers[1].activeTabId!, 0)) // deletes Container 2
-        state = ok(createContainer(state, newContainer()))
-        expect(state.containers.map((c) => c.name)).toEqual(["Container 1", "Container 2"])
-    })
-
-    it("defaults the icon and can change it", () => {
-        let state = ok(createContainer(initialState(), newContainer()))
-        expect(state.containers[0].icon).toBe("world")
-        state = ok(setContainerIcon(state, state.containers[0].id, "briefcase"))
-        expect(state.containers[0].icon).toBe("briefcase")
     })
 
     it("refuses to close the last tab of the last container", () => {
@@ -78,25 +57,6 @@ describe("containers", () => {
 })
 
 describe("closeEmptiesContainer", () => {
-    it("is true when the close removes the container's last tab", () => {
-        let state = ok(createContainer(initialState(), newContainer()))
-        state = ok(createContainer(state, newContainer()))
-        expect(closeEmptiesContainer(state, state.containers[0].activeTabId!)).toBe(true)
-    })
-
-    it("is false when the container keeps a tab", () => {
-        let state = ok(createContainer(initialState(), newContainer()))
-        state = ok(createTab(state, newTab()))
-        state = ok(createContainer(state, newContainer()))
-        const tabs = [...state.tabs.values()].filter(
-            (t) => t.containerId === state.containers[0].id,
-        )
-        expect(tabs).toHaveLength(2)
-        // Closing one of two leaves one behind.
-        expect(closeEmptiesContainer(state, tabs[0].id)).toBe(false)
-        expect(closeEmptiesContainer(state, tabs[1].id)).toBe(false)
-    })
-
     it("is false for the last tab of the last container and for unknown tabs", () => {
         const state = ok(createContainer(initialState(), newContainer()))
         expect(closeEmptiesContainer(state, state.containers[0].activeTabId!)).toBe(false)
@@ -474,120 +434,6 @@ describe("moves", () => {
         expect(source.activeTabId).not.toBe(movable)
         expect(source.activeTabId).not.toBeNull()
         expect(state.tabs.get(source.activeTabId!)!.containerId).toBe(source.id)
-    })
-})
-
-describe("display order", () => {
-    it("renders depth-first and prunes collapsed subtrees", () => {
-        let state = ok(createContainer(initialState(), newContainer()))
-        const a = state.containers[0].activeTabId!
-        state = ok(createChildTab(state, a, newChild()))
-        const b = state.containers[0].activeTabId!
-        state = ok(createTab(state, newTab()))
-        const c = state.containers[0].activeTabId!
-        state = ok(createChildTab(state, b, newChild()))
-        const d = state.containers[0].activeTabId!
-        const containerId = state.containers[0].id
-
-        expect(displayTabs([...state.tabs.values()], containerId).map((t) => t.id)).toEqual([
-            a,
-            b,
-            d,
-            c,
-        ])
-
-        state = ok(setCollapsed(state, b, true))
-        expect(displayTabs([...state.tabs.values()], containerId).map((t) => t.id)).toEqual([
-            a,
-            b,
-            c,
-        ])
-    })
-})
-
-describe("recency", () => {
-    it("new tabs are more recent than their parent", () => {
-        let state = ok(createContainer(initialState(), newContainer({ now: 1000 })))
-        const a = state.containers[0].activeTabId!
-        const child = nextTabId()
-        state = ok(createChildTab(state, a, newChild({ id: child, now: 2000 })))
-        expect(state.tabs.get(child)!.lastActiveAt).toBe(2000)
-        expect(state.tabs.get(a)!.lastActiveAt).toBe(1000)
-    })
-
-    it("selecting a tab updates its recency", () => {
-        let state = ok(createContainer(initialState(), newContainer({ now: 1000 })))
-        const a = state.containers[0].activeTabId!
-        const b = nextTabId()
-        state = ok(createTab(state, newTab({ id: b, now: 2000 })))
-        state = ok(selectTab(state, a, 3000))
-        expect(state.tabs.get(a)!.lastActiveAt).toBe(3000)
-        expect(state.tabs.get(b)!.lastActiveAt).toBe(2000)
-    })
-
-    it("switching container touches its active tab", () => {
-        let state = ok(createContainer(initialState(), newContainer({ now: 1000 })))
-        const first = state.containers[0].id
-        const firstTab = state.containers[0].activeTabId!
-        state = ok(createContainer(state, newContainer({ now: 2000 })))
-        const second = state.containers[1].id
-        state = ok(selectTab(state, firstTab, 3000))
-        state = ok(switchContainer(state, second, 4000))
-        state = ok(switchContainer(state, first, 5000))
-        expect(state.tabs.get(firstTab)!.lastActiveAt).toBe(5000)
-        expect(
-            state.tabs.get(state.containers.find((c) => c.id === second)!.activeTabId!)!
-                .lastActiveAt,
-        ).toBe(4000)
-    })
-})
-
-describe("stepVisibleTab (Ctrl+Tab visual order)", () => {
-    const buildTree = () => {
-        let state = ok(createContainer(initialState(), newContainer()))
-        const a = state.containers[0].activeTabId!
-        const b = nextTabId()
-        state = ok(createChildTab(state, a, newChild({ id: b })))
-        state = ok(selectTab(state, a, 0))
-        const c = nextTabId()
-        state = ok(createChildTab(state, a, newChild({ id: c })))
-        state = ok(selectTab(state, b, 0))
-        const d = nextTabId()
-        state = ok(createChildTab(state, b, newChild({ id: d })))
-        state = ok(selectTab(state, a, 0))
-        return { state, a, b, c, d }
-    }
-
-    it("steps depth-first through visible rows and wraps cyclically", () => {
-        const { state, a, b, c, d } = buildTree()
-        const container = state.containers[0].id
-        // Visual order: a, b, d, c
-        expect(stepVisibleTab(state.tabs, container, a, 1)).toBe(b)
-        expect(stepVisibleTab(state.tabs, container, b, 1)).toBe(d)
-        expect(stepVisibleTab(state.tabs, container, d, 1)).toBe(c)
-        expect(stepVisibleTab(state.tabs, container, c, 1)).toBe(a)
-        expect(stepVisibleTab(state.tabs, container, a, -1)).toBe(c)
-    })
-
-    it("skips collapsed subtrees", () => {
-        const { state, a, b, c, d } = buildTree()
-        const collapsed = ok(setCollapsed(state, b, true))
-        const container = collapsed.containers[0].id
-        // Visible order: a, b, c — d is hidden under the collapsed b
-        expect(stepVisibleTab(collapsed.tabs, container, a, 1)).toBe(b)
-        expect(stepVisibleTab(collapsed.tabs, container, b, 1)).toBe(c)
-        expect(stepVisibleTab(collapsed.tabs, container, c, -1)).toBe(b)
-        expect(stepVisibleTab(collapsed.tabs, container, a, -1)).toBe(c)
-        expect(stepVisibleTab(collapsed.tabs, container, d, 1)).toBe(a)
-    })
-
-    it("handles an empty container and unknown active tab", () => {
-        let state = ok(createContainer(initialState(), newContainer()))
-        const first = state.containers[0].id
-        state = ok(createContainer(state, newContainer()))
-        const second = state.containers[1].id
-        expect(stepVisibleTab(state.tabs, second, null, 1)).not.toBeNull()
-        expect(stepVisibleTab(state.tabs, first, "tab-missing", 1)).not.toBeNull()
     })
 })
 

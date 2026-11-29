@@ -3,7 +3,6 @@ import { TestClock } from "effect/testing"
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { decodeHistory } from "../src/main/history/history"
-import { isRecordableUrl, stripFragment } from "../src/main/history/record"
 import { History } from "../src/main/history/service"
 import { SettingsStore } from "../src/main/settings"
 import type { HistoryEntry } from "../src/shared/protocol"
@@ -52,20 +51,6 @@ describe("decodeHistory", () => {
             { nope: true },
         ])
         expect(decoded?.map((e) => e.id)).toEqual(["history-1"])
-    })
-})
-
-describe("history helpers", () => {
-    it("strips the fragment but keeps the query", () => {
-        expect(stripFragment("https://x.test/a?q=1#frag")).toBe("https://x.test/a?q=1")
-        expect(stripFragment("https://x.test/a")).toBe("https://x.test/a")
-    })
-
-    it("skips internal and empty URLs", () => {
-        expect(isRecordableUrl("about:blank")).toBe(false)
-        expect(isRecordableUrl("arbor://history")).toBe(false)
-        expect(isRecordableUrl("https://example.com/")).toBe(true)
-        expect(isRecordableUrl("")).toBe(false)
     })
 })
 

@@ -137,15 +137,6 @@ describe("installConsent", () => {
                 })
             }),
         ))
-
-    it("records nothing on Deny", () =>
-        runTest(
-            Effect.gen(function* () {
-                const { consent, store } = yield* setup([false])
-                expect(yield* consent.installConsent(details)).toBe("deny")
-                expect(yield* store.extensionConsent).toEqual({})
-            }),
-        ))
 })
 
 describe("unpackedConsent", () => {

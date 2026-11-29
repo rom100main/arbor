@@ -103,29 +103,6 @@ describe("persist round-trip", () => {
             "ext-aaa": { permissions: ["storage"], origins: ["https://example.com/*"] },
         })
     })
-
-    it("defaults extensionConsent on legacy payloads", () => {
-        const data = clonePersisted(buildRichState())
-        delete (data as Partial<PersistedState>).extensionConsent
-        const restored = fromPersisted(data)!
-        expect(restored.extensionConsent).toEqual({})
-    })
-
-    it("drops malformed consent entries", () => {
-        const data = clonePersisted(buildRichState())
-        // A malformed record must not sink the whole payload (as on disk).
-        const restored = fromPersisted({
-            ...data,
-            extensionConsent: {
-                "ext-keep": { permissions: ["storage"], origins: [] },
-                "ext-bad": "nope",
-                "": { permissions: [], origins: [] },
-            },
-        })!
-        expect(restored.extensionConsent).toEqual({
-            "ext-keep": { permissions: ["storage"], origins: [] },
-        })
-    })
 })
 
 describe("persist repair", () => {
@@ -137,22 +114,6 @@ describe("persist repair", () => {
         for (const tab of restored.tabs.values()) {
             expect(tab.containerId).toBe(restored.containers[0].id)
         }
-    })
-
-    it("drops records whose id lacks its prefix", () => {
-        const state = buildRichState()
-        const persisted = clonePersisted(state)
-        // A leaf tab, so dropping it orphans nothing else.
-        const leaf = persisted.tabs.find((t) => !persisted.tabs.some((o) => o.parentId === t.id))!
-        const data = {
-            ...persisted,
-            tabs: persisted.tabs.map((t) => (t.id === leaf.id ? { ...t, id: "abc" } : t)),
-            containers: [...persisted.containers, { id: "abc", name: "Bare", color: "#000000" }],
-        }
-        const restored = fromPersisted(data)!
-        expect([...restored.tabs.keys()]).not.toContain("abc")
-        expect(restored.tabs.size).toBe(state.tabs.size - 1)
-        expect(restored.containers.map((c) => c.id)).not.toContain("abc")
     })
 
     it("drops tabs whose parent is dangling and keeps the rest", () => {

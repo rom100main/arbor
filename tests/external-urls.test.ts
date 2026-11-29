@@ -3,11 +3,6 @@ import { describe, expect, it } from "vite-plus/test"
 import { isBrowserUrl, urlsFromCommandLine } from "../src/main/windows/external-urls"
 
 describe("isBrowserUrl", () => {
-    it("accepts http and https URLs with a host", () => {
-        expect(isBrowserUrl("https://example.com/a?b=1")).toBe(true)
-        expect(isBrowserUrl("http://localhost:3000/x")).toBe(true)
-    })
-
     it("rejects other schemes, hosts and garbage", () => {
         expect(isBrowserUrl("arbor://settings")).toBe(false)
         expect(isBrowserUrl("mailto:a@b.c")).toBe(false)

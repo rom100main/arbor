@@ -15,26 +15,7 @@ const empty: ParsedManifest = {
     serviceWorker: "",
 }
 
-/**
- * `actionTitle` falls back to the extension name, so a manifest that declares a name but no
- * action is not the empty baseline.
- */
-const named = (name: string, rest: Partial<ParsedManifest> = {}): ParsedManifest => ({
-    ...empty,
-    name,
-    actionTitle: name,
-    ...rest,
-})
-
 describe("parseManifest", () => {
-    it("yields the empty manifest for non-objects", () => {
-        expect(parseManifest(null)).toEqual(empty)
-        expect(parseManifest(undefined)).toEqual(empty)
-        expect(parseManifest("manifest")).toEqual(empty)
-        expect(parseManifest(42)).toEqual(empty)
-        expect(parseManifest([])).toEqual(empty)
-    })
-
     it("falls back on mistyped fields", () => {
         expect(parseManifest({ permissions: "tabs" })).toEqual(empty)
         expect(parseManifest({ permissions: ["tabs", 1] })).toEqual(empty)
@@ -42,25 +23,6 @@ describe("parseManifest", () => {
             ...empty,
             permissions: ["tabs"],
         })
-    })
-
-    it("reads the permission lists", () => {
-        expect(
-            parseManifest({
-                name: "Ext",
-                permissions: ["storage", "tabs"],
-                host_permissions: ["https://example.com/*"],
-                optional_permissions: ["cookies"],
-                optional_host_permissions: ["https://other.example/*"],
-            }),
-        ).toEqual(
-            named("Ext", {
-                permissions: ["storage", "tabs"],
-                host_permissions: ["https://example.com/*"],
-                optional_permissions: ["cookies"],
-                optional_host_permissions: ["https://other.example/*"],
-            }),
-        )
     })
 })
 

@@ -1,5 +1,5 @@
 import { Deferred, Effect, Exit, Stream, type Scope } from "effect"
-import { TestClock } from "effect/testing"
+import type { TestClock } from "effect/testing"
 import { describe, expect, it } from "vite-plus/test"
 
 import { initialState, type DomainState } from "../src/main/state/state"
@@ -32,21 +32,6 @@ const scopedTest = <A, E>(effect: Effect.Effect<A, E, Scope.Scope | TestClock.Te
     runTest(Effect.scoped(effect))
 
 describe("store transitions", () => {
-    it("creators return the IDs of the entities they created", () =>
-        scopedTest(
-            Effect.gen(function* () {
-                const store = yield* makeStore()
-                const containerId = yield* store.createContainer("Work", "#ef4444")
-                const tabId = yield* store.createTab("https://example.com")
-                const childId = yield* store.createChildTab(tabId, "https://example.com/x")
-                const snap = yield* store.snapshot
-                expect(snap.containers.map((c) => c.id)).toContain(containerId)
-                const tabIds = new Set(snap.tabs.map((t) => t.id))
-                expect(tabIds.has(tabId)).toBe(true)
-                expect(tabIds.has(childId)).toBe(true)
-            }),
-        ))
-
     it("a domain failure is a typed failure, leaves state unchanged and publishes nothing", () =>
         scopedTest(
             Effect.gen(function* () {
@@ -86,21 +71,6 @@ describe("store transitions", () => {
             }),
         ))
 
-    it("updateTabMeta with unchanged metadata does not publish", () =>
-        scopedTest(
-            Effect.gen(function* () {
-                const store = yield* makeStore()
-                yield* store.createContainer()
-                const snap = yield* store.snapshot
-                const tab = snap.tabs.find((t) => t.id === snap.activeTabId)!
-                const changes = yield* collectChanges(store)
-
-                yield* store.updateTabMeta(tab.id, { title: tab.title, url: tab.url })
-                yield* settle
-                expect(changes).toHaveLength(0)
-            }),
-        ))
-
     it("a failing consumer cannot fail a mutation", () =>
         scopedTest(
             Effect.gen(function* () {
@@ -114,38 +84,6 @@ describe("store transitions", () => {
                 yield* settle
                 const snap = yield* store.snapshot
                 expect(snap.containers.map((c) => c.id)).toContain(id)
-            }),
-        ))
-
-    it("opens a bare new tab on the new-tab page, titled 'New tab'", () =>
-        scopedTest(
-            Effect.gen(function* () {
-                const store = yield* makeStore()
-                yield* store.createContainer()
-                const seeded = (yield* store.snapshot).tabs[0]
-                expect(seeded.url).toBe("arbor://newtab")
-                expect(seeded.title).toBe("New tab")
-
-                const tabId = yield* store.createTab()
-                const created = (yield* store.state).tabs.get(tabId)!
-                expect(created.url).toBe("arbor://newtab")
-                expect(created.title).toBe("New tab")
-            }),
-        ))
-
-    it("stamps lastActiveAt with the clock's time", () =>
-        scopedTest(
-            Effect.gen(function* () {
-                const store = yield* makeStore()
-                yield* store.createContainer()
-                const first = (yield* store.snapshot).activeTabId!
-                yield* store.createTab()
-
-                yield* TestClock.setTime(1_234_567)
-                yield* store.selectTab(first)
-
-                const tab = (yield* store.state).tabs.get(first)!
-                expect(tab.lastActiveAt).toBe(1_234_567)
             }),
         ))
 

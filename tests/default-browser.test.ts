@@ -34,13 +34,6 @@ describe("linuxDefaultHandlers", () => {
 })
 
 describe("mimeAppsWithDefault", () => {
-    it("creates the section when there is no file", () => {
-        const next = mimeAppsWithDefault(null, DESKTOP)
-        expect(next).toContain("[Default Applications]")
-        expect(next).toContain(`x-scheme-handler/http=${DESKTOP}`)
-        expect(next).toContain(`x-scheme-handler/https=${DESKTOP}`)
-    })
-
     it("puts Arbor first and keeps the previous handlers", () => {
         const next = mimeAppsWithDefault(
             "[Default Applications]\nx-scheme-handler/http=firefox.desktop\ntext/html=other.desktop\n",

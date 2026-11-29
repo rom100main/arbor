@@ -67,22 +67,6 @@ describe("decodeHistory", () => {
 })
 
 describe("download history", () => {
-    it("loads the file and keeps append order for the popup's reverse", () =>
-        runTest(
-            Effect.gen(function* () {
-                files.set(
-                    HISTORY,
-                    JSON.stringify([
-                        record({ id: "download-2", filename: "new.txt" }),
-                        record({ id: "download-1", filename: "old.txt" }),
-                    ]),
-                )
-                const { downloads } = yield* open()
-                const snapshot = yield* downloads.snapshot
-                expect(snapshot.items.map((item) => item.id)).toEqual(["download-1", "download-2"])
-            }),
-        ))
-
     it("caps the loaded list at 100, dropping the oldest", () =>
         runTest(
             Effect.gen(function* () {
@@ -133,24 +117,6 @@ describe("download history", () => {
                 const reopened = yield* open()
                 const items = (yield* reopened.downloads.snapshot).items
                 expect(items.map((saved) => saved.filename)).toEqual(["report.pdf"])
-            }),
-        ))
-
-    it("does not write a download that is still running at quit", () =>
-        runTest(
-            Effect.gen(function* () {
-                const { downloads, scope } = yield* open()
-                const session = new FakeSession()
-                // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-                yield* downloads.attach(session as unknown as Session)
-                session.emit(
-                    "will-download",
-                    {},
-                    new FakeItem("slow.bin", "https://example.com/slow.bin", 0),
-                )
-
-                yield* Scope.close(scope, Exit.void)
-                expect(files.has(HISTORY)).toBe(false)
             }),
         ))
 

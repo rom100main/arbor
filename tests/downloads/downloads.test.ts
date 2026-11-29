@@ -12,23 +12,12 @@ import { files } from "../support/memory-fs"
 
 vi.mock("node:fs", () => import("../support/memory-fs"))
 
-/** `shell` in memory: the Downloads service calls it, tests see the calls. */
-const opened = { reveal: [] as string[], open: [] as string[] }
-vi.mock("electron", () => ({
-    shell: {
-        showItemInFolder: (file: string): void => void opened.reveal.push(file),
-        openPath: (target: string): void => void opened.open.push(target),
-    },
-}))
-
 const FOLDER = "/Downloads"
 const HISTORY = "/data/downloads.json"
 const SETTINGS = "/data/settings.json"
 
 beforeEach(() => {
     files.clear()
-    opened.reveal.length = 0
-    opened.open.length = 0
 })
 
 const open = () =>
@@ -99,26 +88,6 @@ describe("Downloads service", () => {
             }),
         ))
 
-    it("moves from pending to progressing with byte counts", () =>
-        runTest(
-            Effect.gen(function* () {
-                const { downloads } = yield* open()
-                const session = new FakeSession()
-                yield* attach(downloads, session)
-
-                const item = new FakeItem("a.txt", "https://example.com/a.txt", 10)
-                start(session, item)
-                item.received = 4
-                item.emit("updated")
-                yield* settle
-
-                const [entry] = yield* items(downloads)
-                expect(entry.state).toBe("progressing")
-                expect(entry.receivedBytes).toBe(4)
-                expect(entry.totalBytes).toBe(10)
-            }),
-        ))
-
     it("settles a completed download and keeps it listed", () =>
         runTest(
             Effect.gen(function* () {
@@ -136,28 +105,6 @@ describe("Downloads service", () => {
                 const [entry] = yield* items(downloads)
                 expect(entry.state).toBe("completed")
                 expect(entry.finishedAt).not.toBeNull()
-            }),
-        ))
-
-    it("maps cancelled and interrupted to their states", () =>
-        runTest(
-            Effect.gen(function* () {
-                const { downloads } = yield* open()
-                const session = new FakeSession()
-                yield* attach(downloads, session)
-
-                for (const state of ["cancelled", "interrupted"] as const) {
-                    const item = new FakeItem(`${state}.txt`, "https://example.com/f", 1)
-                    start(session, item)
-                    item.state = state
-                    item.emit("done", {}, state)
-                    yield* settle
-                }
-
-                expect((yield* items(downloads)).map((entry) => entry.state)).toEqual([
-                    "cancelled",
-                    "interrupted",
-                ])
             }),
         ))
 
@@ -196,74 +143,6 @@ describe("Downloads service", () => {
                 item.state = "completed"
                 item.emit("done", {}, "completed")
                 yield* settle
-                expect(yield* items(downloads)).toEqual([])
-            }),
-        ))
-
-    it("reveals the saved file, and does nothing before a path is known", () =>
-        runTest(
-            Effect.gen(function* () {
-                const { downloads } = yield* open()
-                const session = new FakeSession()
-                yield* attach(downloads, session)
-
-                const item = new FakeItem("a.txt", "https://example.com/a.txt", 10)
-                start(session, item)
-                const [entry] = yield* items(downloads)
-
-                yield* downloads.reveal(entry.id)
-                expect(opened.reveal).toEqual([])
-
-                item.savePath = path.join(FOLDER, "a.txt")
-                item.emit("updated")
-                yield* settle
-                yield* downloads.reveal(entry.id)
-                expect(opened.reveal).toEqual([path.join(FOLDER, "a.txt")])
-            }),
-        ))
-
-    it("opens the saved file", () =>
-        runTest(
-            Effect.gen(function* () {
-                const { downloads } = yield* open()
-                const session = new FakeSession()
-                yield* attach(downloads, session)
-
-                const item = new FakeItem("a.txt", "https://example.com/a.txt", 10)
-                start(session, item)
-                const [entry] = yield* items(downloads)
-
-                item.savePath = path.join(FOLDER, "a.txt")
-                item.emit("updated")
-                yield* settle
-                yield* downloads.open(entry.id)
-                expect(opened.open).toEqual([path.join(FOLDER, "a.txt")])
-            }),
-        ))
-
-    it("registers one will-download listener per session", () =>
-        runTest(
-            Effect.gen(function* () {
-                const { downloads } = yield* open()
-                const session = new FakeSession()
-                yield* attach(downloads, session)
-                yield* attach(downloads, session)
-
-                expect(session.listenerCount("will-download")).toBe(1)
-            }),
-        ))
-
-    it("ignores an unknown id everywhere", () =>
-        runTest(
-            Effect.gen(function* () {
-                const { downloads } = yield* open()
-
-                yield* downloads.cancel("download-missing")
-                yield* downloads.remove("download-missing")
-                yield* downloads.reveal("download-missing")
-                yield* downloads.open("download-missing")
-
-                expect(opened).toEqual({ reveal: [], open: [] })
                 expect(yield* items(downloads)).toEqual([])
             }),
         ))

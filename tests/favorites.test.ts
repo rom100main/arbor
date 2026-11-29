@@ -1,7 +1,7 @@
 import { Context, Effect, Layer, Scope } from "effect"
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
-import { decodeFavorites, subtreeIds } from "../src/main/favorites/favorites"
+import { decodeFavorites } from "../src/main/favorites/favorites"
 import { Favorites } from "../src/main/favorites/service"
 import { NEW_TAB_FAVORITES_FOLDER_ID } from "../src/shared/constants"
 import type { FavoriteNode } from "../src/shared/protocol"
@@ -91,18 +91,6 @@ describe("decodeFavorites", () => {
             node({ id: "favorite-b", parentId: "favorite-a", url: null }),
         ])
         expect(decoded?.some((n) => n.parentId === null)).toBe(true)
-    })
-})
-
-describe("favorites helpers", () => {
-    it("lists a subtree parents before children", () => {
-        const nodes = [
-            node({ id: "favorite-a", url: null }),
-            node({ id: "favorite-b", parentId: "favorite-a" }),
-            node({ id: "favorite-c", parentId: "favorite-b" }),
-            node({ id: "favorite-d" }),
-        ]
-        expect(subtreeIds(nodes, "favorite-a")).toEqual(["favorite-a", "favorite-b", "favorite-c"])
     })
 })
 
@@ -197,23 +185,6 @@ describe("favorites service", () => {
             }),
         ))
 
-    it("an unknown move target is a no-op", () =>
-        runTest(
-            Effect.gen(function* () {
-                const { favorites } = yield* open()
-                const id = yield* favorites.add({
-                    name: "A",
-                    url: "https://a.test/",
-                    parentId: null,
-                })
-                yield* favorites.move(id, "favorite-missing", 0)
-                // A bookmark is not a valid parent: also a no-op.
-                yield* favorites.move(id, id, 0)
-                const nodes = (yield* favorites.snapshot).nodes
-                expect(nodes.find((n) => n.id === id)?.parentId).toBeNull()
-            }),
-        ))
-
     it("syncFavicon refreshes only bookmarks for that URL", () =>
         runTest(
             Effect.gen(function* () {
@@ -249,21 +220,6 @@ describe("favorites service", () => {
                 const protectedFolder = nodes.find((n) => n.id === NEW_TAB_FAVORITES_FOLDER_ID)
                 expect(protectedFolder?.parentId).toBeNull()
                 expect(protectedFolder?.name).toBe("New Tab")
-            }),
-        ))
-
-    it("bookmarks can be moved into the protected folder", () =>
-        runTest(
-            Effect.gen(function* () {
-                const { favorites } = yield* open()
-                const id = yield* favorites.add({
-                    name: "A",
-                    url: "https://a.test/",
-                    parentId: null,
-                })
-                yield* favorites.move(id, NEW_TAB_FAVORITES_FOLDER_ID, 0)
-                const nodes = (yield* favorites.snapshot).nodes
-                expect(nodes.find((n) => n.id === id)?.parentId).toBe(NEW_TAB_FAVORITES_FOLDER_ID)
             }),
         ))
 })

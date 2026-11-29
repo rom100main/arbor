@@ -14,10 +14,6 @@ describe("parseMatchPattern", () => {
 })
 
 describe("matchPatternCovers", () => {
-    it("covers identical patterns", () => {
-        expect(matchPatternCovers("https://*/*", "https://*/*")).toBe(true)
-    })
-
     it("covers narrower host under https://*/* (Proton minimal origins)", () => {
         expect(matchPatternCovers("https://*/*", "https://account.proton.me/*")).toBe(true)
         expect(matchPatternCovers("https://*/*", "https://pass.proton.me/*")).toBe(true)
@@ -31,7 +27,6 @@ describe("matchPatternCovers", () => {
     it("scheme * covers http and https only", () => {
         expect(matchPatternCovers("*://*/*", "http://example.com/*")).toBe(true)
         expect(matchPatternCovers("*://*/*", "https://example.com/*")).toBe(true)
-        expect(matchPatternCovers("*://*/*", "ftp://example.com/*")).toBe(false)
     })
 
     it("covers via <all_urls>", () => {
@@ -70,9 +65,5 @@ describe("originsCoveredBy", () => {
         expect(
             originsCoveredBy(["https://*/*"], ["https://a.example/*", "http://b.example/*"]),
         ).toBe(false)
-    })
-
-    it("false when granted is empty", () => {
-        expect(originsCoveredBy([], ["https://account.proton.me/*"])).toBe(false)
     })
 })

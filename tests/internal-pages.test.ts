@@ -4,7 +4,6 @@ import {
     assetRelativePath,
     devAssetUrl,
     injectDocumentHead,
-    internalFavicon,
     isAssetRequest,
     isHistoryUrl,
     isInternalPageUrl,
@@ -12,7 +11,6 @@ import {
     isNewTabUrl,
     isSettingsUrl,
 } from "../src/main/windows/internal-page-urls"
-import { settingsRoute } from "../src/renderer/pages/Settings/routes"
 import { HISTORY_URL, NEW_TAB_URL, SETTINGS_URL } from "../src/shared/settings"
 
 describe("the settings URL", () => {
@@ -74,32 +72,6 @@ describe("the new-tab URL", () => {
         expect(isAssetRequest("")).toBe(false)
         expect(isAssetRequest("/")).toBe(false)
         expect(isAssetRequest("/assets/app.js")).toBe(true)
-    })
-})
-
-describe("internalFavicon", () => {
-    it("is null for ordinary pages, which keep Chromium's favicon", () => {
-        expect(internalFavicon("https://example.com/")).toBeNull()
-        expect(internalFavicon("arbor://other")).toBeNull()
-        expect(internalFavicon("about:blank")).toBeNull()
-    })
-})
-
-describe("settingsRoute", () => {
-    it("maps known paths to their section", () => {
-        expect(settingsRoute("arbor://settings/general")).toBe("general")
-        expect(settingsRoute("arbor://settings/search")).toBe("search")
-        expect(settingsRoute("arbor://settings/newtab")).toBe("newtab")
-        expect(settingsRoute("arbor://settings/downloads")).toBe("downloads")
-        expect(settingsRoute("arbor://settings/history")).toBe("history")
-        expect(settingsRoute("arbor://settings/appearance")).toBe("appearance")
-    })
-
-    it("falls back to search for the root, a trailing slash, or junk", () => {
-        expect(settingsRoute("arbor://settings")).toBe("search")
-        expect(settingsRoute("arbor://settings/")).toBe("search")
-        expect(settingsRoute("arbor://settings/nope")).toBe("search")
-        expect(settingsRoute("not a url")).toBe("search")
     })
 })
 

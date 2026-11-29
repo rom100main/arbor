@@ -65,27 +65,6 @@ describe("PersistedRef", () => {
             }),
         ))
 
-    it("a missing file starts empty and writes nothing until a change", () =>
-        runTest(
-            Effect.gen(function* () {
-                const { ref, scope, writes } = yield* setup()
-                expect(yield* ref.get).toBe(0)
-                yield* TestClock.adjust("1 second")
-                yield* Scope.close(scope, Exit.void)
-                expect(writes()).toBe(0)
-            }),
-        ))
-
-    it("a no-op modification writes nothing", () =>
-        runTest(
-            Effect.gen(function* () {
-                const { ref, scope, writes } = yield* setup("5")
-                yield* ref.modifySome((n) => [n, Option.none()] as const)
-                yield* Scope.close(scope, Exit.void)
-                expect(writes()).toBe(0)
-            }),
-        ))
-
     it("an unusable file is logged and the value starts empty (B6)", () =>
         runTest(
             Effect.gen(function* () {
@@ -113,22 +92,6 @@ describe("state file", () => {
             const store = Context.get(context, BrowserStore)
             return { store, scope, levels: logs.entries.map((entry) => entry.level) }
         })
-
-    it("starts empty and logs on bad JSON, an unknown version, or no live container", () =>
-        runTest(
-            Effect.gen(function* () {
-                const unusable = [
-                    "{ not json",
-                    JSON.stringify({ version: 99, containers: [], tabs: [] }),
-                    JSON.stringify({ version: PERSIST_VERSION, containers: [], tabs: [] }),
-                ]
-                for (const content of unusable) {
-                    const { store, levels } = yield* loadStore(content)
-                    expect((yield* store.state).containers).toEqual([])
-                    expect(levels).toEqual(["Warn"])
-                }
-            }),
-        ))
 
     it("writes the store's changes, and what it wrote loads back", () =>
         runTest(

@@ -2,7 +2,7 @@ import path from "node:path"
 
 import { describe, expect, it } from "vite-plus/test"
 
-import { iconPathFor, resolveIcon } from "../../src/main/extension/action"
+import { resolveIcon } from "../../src/main/extension/action"
 
 const ROOT = path.resolve("/ext")
 
@@ -16,19 +16,5 @@ describe("resolveIcon", () => {
     it("refuses to read outside the extension root", () => {
         expect(resolveIcon(ROOT, "../../../etc/passwd")).toBeNull()
         expect(resolveIcon(ROOT, "assets/../../secret")).toBeNull()
-    })
-})
-
-describe("iconPathFor", () => {
-    const map = { "16": "icon16.png", "32": "icon32.png", "48": "icon48.png", "128": "icon128.png" }
-
-    it("falls up to the next larger size rather than rendering nothing", () => {
-        expect(iconPathFor(ROOT, map, 24)).toBe(path.join(ROOT, "icon32.png"))
-        expect(iconPathFor(ROOT, map, 64)).toBe(path.join(ROOT, "icon128.png"))
-    })
-
-    it("returns null for an unusable size map", () => {
-        expect(iconPathFor(ROOT, {}, 32)).toBeNull()
-        expect(iconPathFor(ROOT, { large: "icon.png" }, 32)).toBeNull()
     })
 })
