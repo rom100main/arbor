@@ -5,6 +5,14 @@ All notable changes will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.2] - 2026-11-29
+
+### Fixed
+
+- Extension action popups now size to their content, up to Chrome's 800x600 maximum, instead of staying a fixed 360x480
+- New tab background images were saved as PNG instead of AVIF, Chromium cannot produce AVIF from a canvas, now encoded as WebP instead
+- Danger buttons now have a fully danger-colored hover state
+
 ## [0.5.1] - 2026-11-26
 
 ### Fixed
