@@ -29,6 +29,20 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+
+    &:has(+ .suggestion-url) {
+        flex: 0 1 auto;
+        max-width: 50%;
+    }
+}
+
+.suggestion-url {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--color-text-muted);
+    white-space: nowrap;
 }
 
 .suggestion-dot {
