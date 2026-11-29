@@ -744,7 +744,7 @@ const SEARCH_BAR_ICONS: Record<SearchBarMode, IconName> = {
     hide: "x",
 }
 
-/** Read an image file as a resized AVIF data URL (4K max, quality 60), so settings.json stays small. */
+/** Read an image file as a resized WebP data URL (4K max, quality 60), so settings.json stays small. */
 const fileToBackgroundImage = (file: File): Promise<string> =>
     new Promise((resolve, reject) => {
         const url = URL.createObjectURL(file)
@@ -763,7 +763,7 @@ const fileToBackgroundImage = (file: File): Promise<string> =>
             }
             ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
             URL.revokeObjectURL(url)
-            resolve(canvas.toDataURL("image/avif", 0.6))
+            resolve(canvas.toDataURL("image/webp", 0.6))
         }
         image.onerror = () => {
             URL.revokeObjectURL(url)
