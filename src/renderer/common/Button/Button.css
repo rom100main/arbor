@@ -115,7 +115,9 @@
 }
 
 .btn-danger:hover:not(:disabled) {
+    color: var(--color-danger);
     background: var(--color-danger-bg);
+    border-color: var(--color-danger);
 }
 
 .btn-outline:hover:not(:disabled) {
