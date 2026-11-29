@@ -19,6 +19,7 @@ import { IpcPush, serveEvents, serveRequests } from "../ipc/router"
 import { windowEvents, windowRequests, type WindowContext } from "../ipc/window-channels"
 import { SettingsStore } from "../settings"
 import { closeEmptiesContainer } from "../state/close-reopen"
+import { keyboardMove } from "../state/moves"
 import { snapshot, type DomainState } from "../state/state"
 import { BrowserStore } from "../state/store"
 import { stepVisibleTab } from "../state/tab-order"
@@ -161,6 +162,10 @@ export class WindowManager extends Context.Service<WindowManager, WindowManagerS
                             }
                             yield* handle.show(yield* viewFor(active))
                             shown = active.id
+                        }
+                        // Loaded background tabs need a view even before they are selected.
+                        for (const tab of state.tabs.values()) {
+                            if (!tab.hibernated && !views.has(tab.id)) yield* viewFor(tab)
                         }
                         // Read after (possibly) creating the active view,
                         // so the toolbar greys Back/Forward from the page actually shown.
@@ -317,6 +322,21 @@ export class WindowManager extends Context.Service<WindowManager, WindowManagerS
                                     ? Effect.void
                                     : Effect.ignore(store.selectTab(next))
                             }
+                            case "moveTab": {
+                                if (activeTabId === null) return Effect.void
+                                const move = keyboardMove(state, activeTabId, action.direction)
+                                if (!move) return Effect.void
+                                return Effect.gen(function* () {
+                                    if (action.direction === "right" && move.parentId !== null) {
+                                        yield* store
+                                            .setCollapsed(move.parentId, false)
+                                            .pipe(Effect.ignore)
+                                    }
+                                    yield* store.moveTab(move).pipe(Effect.ignore)
+                                })
+                            }
+                            case "favoriteTab":
+                                return pushes.push("favoriteTab")
                             case "switchContainer": {
                                 const container = state.containers[action.index]
                                 return container

@@ -98,6 +98,7 @@ export const OmniboxInput = (props: { tabId: TabId | null; url: string }) => {
             return
         }
         if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
             event.preventDefault()
             window.arbor.omniboxMoveSelection(event.key === "ArrowDown" ? 1 : -1)
         }

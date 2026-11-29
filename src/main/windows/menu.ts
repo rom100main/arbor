@@ -62,10 +62,28 @@ export const menuTemplate = (
                 item("Next Tab", "Ctrl+Tab", { kind: "stepTab", delta: 1 }),
                 item("Previous Tab", "Ctrl+Shift+Tab", { kind: "stepTab", delta: -1 }),
                 { type: "separator" },
+                item("Move Tab Up", "CmdOrCtrl+Shift+Up", { kind: "moveTab", direction: "up" }),
+                item("Move Tab Down", "CmdOrCtrl+Shift+Down", {
+                    kind: "moveTab",
+                    direction: "down",
+                }),
+                item("Move Tab Left", "CmdOrCtrl+Shift+Left", {
+                    kind: "moveTab",
+                    direction: "left",
+                }),
+                item("Move Tab Right", "CmdOrCtrl+Shift+Right", {
+                    kind: "moveTab",
+                    direction: "right",
+                }),
+                { type: "separator" },
                 { label: "Containers", submenu: containerItems },
             ],
         },
         { role: "editMenu" },
+        {
+            label: "Favorites",
+            submenu: [item("Add or Edit Favorite", "CmdOrCtrl+D", { kind: "favoriteTab" })],
+        },
         {
             label: "View",
             submenu: [

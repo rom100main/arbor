@@ -99,6 +99,7 @@ export const PUSHES = {
     settings: "arbor:settings:changed",
     focusOmnibox: "arbor:focus-omnibox",
     focusTabTree: "arbor:focus-tab-tree",
+    favoriteTab: "arbor:favorite-tab",
     toolbarPopup: "arbor:toolbar:popup",
     omniboxQuery: "arbor:omnibox:query",
     omniboxMoveSelection: "arbor:omnibox:popup:move-selection",

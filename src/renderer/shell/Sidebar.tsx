@@ -1,4 +1,4 @@
-import { For, Show, createEffect, createMemo, createSignal } from "solid-js"
+import { For, Show, createEffect, createMemo, createSignal, onCleanup } from "solid-js"
 
 import type { ContainerId, TabId } from "../../shared/protocol"
 import type { SidebarVisibility } from "../../shared/settings"
@@ -185,6 +185,14 @@ const TabPage = (props: {
     const [focusedId, setFocusedId] = createSignal<TabId | null>(null)
     const [pendingFocus, setPendingFocus] = createSignal<TabId | null>(null)
     const rowElements = new Map<TabId, HTMLDivElement>()
+    let moveFocus: {
+        focusedId: TabId
+        tabId: TabId
+        parentId: TabId | null
+        order: number
+    } | null = null
+    let moveFocusTimer: ReturnType<typeof setTimeout> | undefined
+    onCleanup(() => clearTimeout(moveFocusTimer))
 
     const focusRow = (tabId: TabId | null): void => {
         if (tabId === null) return
@@ -271,12 +279,58 @@ const TabPage = (props: {
         },
     )
 
+    // Moving a row in the DOM can make it lose keyboard focus, refocus it.
+    createEffect(
+        () => snapshot(),
+        (snap) => {
+            if (!moveFocus || !snap) return
+            const moved = snap.tabs.find((tab) => tab.id === moveFocus!.tabId)
+            if (moved && moved.parentId === moveFocus.parentId && moved.order === moveFocus.order)
+                return
+            const target = moveFocus.focusedId
+            moveFocus = null
+            clearTimeout(moveFocusTimer)
+            requestAnimationFrame(() => {
+                const active = document.activeElement
+                const row = rowElements.get(target)
+                if (
+                    document.hasFocus() &&
+                    row &&
+                    (active === document.body || row.contains(active))
+                )
+                    focusRow(target)
+            })
+        },
+    )
+
     const closeProtected = (): boolean => {
         const snap = snapshot()
         return snap !== null && snap.containers.length === 1 && snap.tabs.length === 1
     }
 
     const onKeyDown = (event: KeyboardEvent): void => {
+        // Modified arrows belong to shortcuts, not tree navigation.
+        if (
+            event.key.startsWith("Arrow") &&
+            (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)
+        ) {
+            if (event.shiftKey && (event.metaKey || event.ctrlKey) && !event.altKey) {
+                const snap = snapshot()
+                const tab = snap?.tabs.find((item) => item.id === snap.activeTabId)
+                const focused = focusedId()
+                if (props.active && tab && focused) {
+                    moveFocus = {
+                        focusedId: focused,
+                        tabId: tab.id,
+                        parentId: tab.parentId,
+                        order: tab.order,
+                    }
+                    clearTimeout(moveFocusTimer)
+                    moveFocusTimer = setTimeout(() => (moveFocus = null), 2000)
+                }
+            }
+            return
+        }
         const focused = focusedId()
         if (focused === null || !props.active) return
         // Buttons in a row keep their own keyboard behavior.

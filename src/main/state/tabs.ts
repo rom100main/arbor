@@ -105,8 +105,7 @@ export const createChildTab = (
             collapsed: false,
             userLabel: null,
             favicon: null,
-            // A background tab has no page until it is activated.
-            hibernated: options.background === true,
+            hibernated: false,
             lastActiveAt: options.now,
         }
         const next = withTabs(state, new Map(state.tabs))

@@ -30,6 +30,36 @@ export interface MoveTabOptions {
     index: number
 }
 
+/** Destination for a keyboard move, or null at the edge of the tree. */
+export const keyboardMove = (
+    state: DomainState,
+    tabId: TabId,
+    direction: "up" | "down" | "left" | "right",
+): MoveTabOptions | null => {
+    const tab = state.tabs.get(tabId)
+    if (!tab) return null
+    const siblings = siblingsOf(state, tab)
+    const index = siblings.findIndex((sibling) => sibling.id === tabId)
+    if (direction === "up" || direction === "down") {
+        const target = index + (direction === "up" ? -1 : 1)
+        return target < 0 || target >= siblings.length
+            ? null
+            : { tabId, parentId: tab.parentId, index: target }
+    }
+    if (direction === "right") {
+        const previous = siblings[index - 1]
+        return previous
+            ? {
+                  tabId,
+                  parentId: previous.id,
+                  index: childrenOf(state, tab.containerId, previous.id).length,
+              }
+            : null
+    }
+    const parent = tab.parentId === null ? undefined : state.tabs.get(tab.parentId)
+    return parent ? { tabId, parentId: parent.parentId, index: parent.order + 1 } : null
+}
+
 export const moveTab = (state: DomainState, options: MoveTabOptions) =>
     Result.gen(function* () {
         const tab = yield* tabOf(state, options.tabId)

@@ -337,6 +337,7 @@ export const Pushes = {
     settings: push(Settings),
     focusOmnibox: push(),
     focusTabTree: push(),
+    favoriteTab: push(),
     toolbarPopup: push(Schema.Boolean),
     omniboxQuery: push(Schema.String),
     omniboxMoveSelection: push(Delta),

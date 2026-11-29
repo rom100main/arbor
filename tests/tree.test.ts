@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test"
 
 import { closeEmptiesContainer, closeTab, reopenTab } from "../src/main/state/close-reopen"
 import { createContainer, hibernateContainer, switchContainer } from "../src/main/state/containers"
-import { moveTab, moveToContainer } from "../src/main/state/moves"
+import { keyboardMove, moveTab, moveToContainer } from "../src/main/state/moves"
 import { initialState } from "../src/main/state/state"
 import {
     createChildTab,
@@ -271,6 +271,7 @@ describe("close semantics", () => {
         const a = state.containers[0].activeTabId!
         const b = nextTabId()
         state = ok(createChildTab(state, a, newChild({ id: b, background: true })))
+        state = ok(hibernateTab(state, b))
         expect(state.tabs.get(b)!.hibernated).toBe(true)
         state = ok(selectTab(state, a, 0))
         state = ok(closeTab(state, a, 0))
@@ -382,6 +383,28 @@ describe("ancestor of the active tab", () => {
 })
 
 describe("moves", () => {
+    it("moves tabs by keyboard among siblings and in and out of subtrees", () => {
+        let state = ok(createContainer(initialState(), newContainer()))
+        const a = state.containers[0].activeTabId!
+        state = ok(createTab(state, newTab()))
+        const b = state.containers[0].activeTabId!
+        state = ok(createChildTab(state, b, newChild()))
+        const child = state.containers[0].activeTabId!
+        expect(keyboardMove(state, a, "up")).toBeNull()
+        expect(keyboardMove(state, b, "down")).toBeNull()
+        state = ok(moveTab(state, keyboardMove(state, b, "up")!))
+        expect(state.tabs.get(b)!.order).toBe(0)
+        expect(state.tabs.get(a)!.order).toBe(1)
+        state = ok(moveTab(state, keyboardMove(state, b, "down")!))
+        state = ok(moveTab(state, keyboardMove(state, b, "right")!))
+        expect(state.tabs.get(b)!.parentId).toBe(a)
+        expect(state.tabs.get(child)!.parentId).toBe(b)
+        state = ok(moveTab(state, keyboardMove(state, b, "left")!))
+        expect(state.tabs.get(b)).toMatchObject({ parentId: null, order: 1 })
+        expect(keyboardMove(state, b, "left")).toBeNull()
+        expect(keyboardMove(state, a, "right")).toBeNull()
+    })
+
     it("reorders tabs between parents", () => {
         let state = ok(createContainer(initialState(), newContainer()))
         const a = state.containers[0].activeTabId!
@@ -506,13 +529,12 @@ describe("hibernate", () => {
         expect(ok(hibernateContainer(hibernated, withSecond.containers[0].id))).toBe(hibernated)
     })
 
-    it("a background child tab starts hibernated and wakes on activation", () => {
+    it("a background child tab starts loaded without changing the active tab", () => {
         let state = ok(createContainer(initialState(), newContainer()))
         const parent = state.containers[0].activeTabId!
         const child = nextTabId()
         state = ok(createChildTab(state, parent, newChild({ id: child, background: true })))
-        expect(state.tabs.get(child)!.hibernated).toBe(true)
-        state = ok(selectTab(state, child, 0))
         expect(state.tabs.get(child)!.hibernated).toBe(false)
+        expect(state.containers[0].activeTabId).toBe(parent)
     })
 })

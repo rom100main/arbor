@@ -102,6 +102,8 @@ export type MenuAction =
     | { readonly kind: "closeTab" }
     | { readonly kind: "reopenTab" }
     | { readonly kind: "stepTab"; readonly delta: 1 | -1 }
+    | { readonly kind: "moveTab"; readonly direction: "up" | "down" | "left" | "right" }
+    | { readonly kind: "favoriteTab" }
     | { readonly kind: "switchContainer"; readonly index: number }
     | { readonly kind: "history"; readonly step: HistoryStep }
     | { readonly kind: "findInPage" }

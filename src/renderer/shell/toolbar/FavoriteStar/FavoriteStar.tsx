@@ -1,4 +1,4 @@
-import { createSignal } from "solid-js"
+import { createSignal, onCleanup } from "solid-js"
 
 import { displayTabLabel } from "../../../../shared/url"
 import { Button } from "../../../common/Button/Button"
@@ -30,8 +30,13 @@ export const FavoriteStar = () => {
     const anchor = () => {
         if (!button) return null
         const rect = button.getBoundingClientRect()
-        return { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
+        const bar = button.closest<HTMLElement>(".toolbar")
+        const transform = bar ? getComputedStyle(bar).transform : "none"
+        const offset = transform === "none" ? 0 : new DOMMatrixReadOnly(transform).m42
+        return { x: rect.x, y: rect.y - offset, width: rect.width, height: rect.height }
     }
+
+    onCleanup(window.arbor.onFavoriteTab(() => void toggle()))
 
     const toggle = async (): Promise<void> => {
         const tab = activeTab()
