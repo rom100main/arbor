@@ -61,8 +61,10 @@ const FAVORITES_POPUP_MAX_HEIGHT = 720
 const FIND_BAR_WIDTH = 440
 const FIND_BAR_HEIGHT = 54
 
-const ACTION_POPUP_MIN_WIDTH = 360
-const ACTION_POPUP_MIN_HEIGHT = 480
+const ACTION_POPUP_MIN_WIDTH = 25
+const ACTION_POPUP_MIN_HEIGHT = 25
+const ACTION_POPUP_MAX_WIDTH = 800
+const ACTION_POPUP_MAX_HEIGHT = 600
 const ACTION_POPUP_GAP = 5
 
 /** Shape of electron-chrome-extensions' PopupView used for re-anchoring. */
@@ -78,9 +80,13 @@ export const isExtensionPopupView = (value: unknown): value is ExtensionPopupVie
 const alive = (win: BrowserWindow | null): win is BrowserWindow =>
     win !== null && !win.isDestroyed()
 
-/** A height a popup renderer reports, within bounds. `null` for a nonsense value. */
-const clampHeight = (height: number, max: number): number | null =>
-    Number.isFinite(height) && height > 0 ? Math.min(max, Math.round(height)) : null
+/** Clamp `value` between `min` and `max`. */
+const clamp = (value: number, min: number, max: number): number =>
+    Math.min(max, Math.max(min, value))
+
+/** A popup size: within the [min, max] bounds, `min` when the report is nonsense. */
+const clampPopupSize = (value: number, min: number, max: number): number =>
+    Number.isFinite(value) ? clamp(Math.round(value), min, max) : min
 
 export interface Overlays {
     readonly showOmnibox: (anchor: Anchor, query: string) => void
@@ -114,7 +120,9 @@ export interface Overlays {
         readonly onWindowOpen: (url: string) => void
     }) => void
     /**
-     * Re-anchor an action popup the extension library opened, and give it a readable minimum size.
+     * Re-anchor an action popup the extension library opened,
+     * and bound it to the readable 360..800 by 480..600 range:
+     * it grows to its content.
      * `window.open` from the popup goes to `onWindowOpen`
      * (some extensions fall back to it when `browser.tabs` is missing).
      */
@@ -396,19 +404,29 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
         parent: Electron.BaseWindow | undefined,
         extensionId: string | undefined,
     ): Electron.Rectangle => {
-        const width = Math.max(rect.width, ACTION_POPUP_MIN_WIDTH)
-        const height = Math.max(rect.height, ACTION_POPUP_MIN_HEIGHT)
+        const width = clampPopupSize(rect.width, ACTION_POPUP_MIN_WIDTH, ACTION_POPUP_MAX_WIDTH)
+        const height = clampPopupSize(rect.height, ACTION_POPUP_MIN_HEIGHT, ACTION_POPUP_MAX_HEIGHT)
         // The pinned button when there is one, else the puzzle button that lists extensions.
         const target =
             (extensionId ? actionAnchors.get(extensionId) : undefined) ?? extensionsAnchor
         if (!target || !parent || parent.isDestroyed())
             return { x: rect.x, y: rect.y, width, height }
         const content = parent.getContentBounds()
+        const cappedWidth = Math.min(width, content.width)
+        const cappedHeight = Math.min(height, content.height)
         return {
-            x: Math.round(content.x + target.x + target.width - width),
-            y: Math.round(content.y + target.y - height - ACTION_POPUP_GAP),
-            width,
-            height,
+            x: clamp(
+                Math.round(content.x + target.x + target.width - cappedWidth),
+                content.x,
+                Math.max(content.x, content.x + content.width - cappedWidth),
+            ),
+            y: clamp(
+                Math.round(content.y + target.y - cappedHeight - ACTION_POPUP_GAP),
+                content.y,
+                Math.max(content.y, content.y + content.height - cappedHeight),
+            ),
+            width: cappedWidth,
+            height: cappedHeight,
         }
     }
 
@@ -491,7 +509,10 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
             width: ACTION_POPUP_MIN_WIDTH,
             height: ACTION_POPUP_MIN_HEIGHT,
             parent: win,
-            webPreferences: { session: options.session },
+            webPreferences: {
+                session: options.session,
+                enablePreferredSizeMode: true,
+            },
         })
         actionPopup = { win: created, extensionId }
         created.on("closed", () => {
@@ -502,6 +523,15 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
             { browserWindow: created, parent: win, extensionId },
             options.onWindowOpen,
         )
+        created.webContents.on("preferred-size-changed", (_event, preferredSize) => {
+            if (created.isDestroyed()) return
+            const current = created.getBounds()
+            created.setBounds({
+                ...current,
+                width: Math.max(current.width, preferredSize.width),
+                height: Math.max(current.height, preferredSize.height),
+            })
+        })
         created.setBounds(created.getBounds())
         created.show()
         created.on("blur", () => closeActionPopup(true))
@@ -600,34 +630,30 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
         showOmnibox,
         hideOmnibox,
         setOmniboxHeight: (height) => {
-            const next = clampHeight(height, OMNIBOX_MAX_HEIGHT)
-            if (next === null) return
-            omniboxHeight = next
+            if (!Number.isFinite(height) || height <= 0) return
+            omniboxHeight = clamp(Math.round(height), 0, OMNIBOX_MAX_HEIGHT)
             placeOmnibox()
         },
         omniboxOpen: () => alive(omnibox),
         toggleExtensions,
         closeExtensions: () => closeExtensions(),
         setExtensionsHeight: (height) => {
-            const next = clampHeight(height, EXTENSIONS_POPUP_MAX_HEIGHT)
-            if (next === null) return
-            extensionsHeight = next
+            if (!Number.isFinite(height) || height <= 0) return
+            extensionsHeight = clamp(Math.round(height), 0, EXTENSIONS_POPUP_MAX_HEIGHT)
             placeExtensions()
         },
         toggleDownloads,
         closeDownloads: () => closeDownloads(),
         setDownloadsHeight: (height) => {
-            const next = clampHeight(height, DOWNLOADS_POPUP_MAX_HEIGHT)
-            if (next === null) return
-            downloadsHeight = next
+            if (!Number.isFinite(height) || height <= 0) return
+            downloadsHeight = clamp(Math.round(height), 0, DOWNLOADS_POPUP_MAX_HEIGHT)
             placeDownloads()
         },
         toggleFavorites,
         closeFavorites: () => closeFavorites(),
         setFavoritesHeight: (height) => {
-            const next = clampHeight(height, FAVORITES_POPUP_MAX_HEIGHT)
-            if (next === null) return
-            favoritesHeight = next
+            if (!Number.isFinite(height) || height <= 0) return
+            favoritesHeight = clamp(Math.round(height), 0, FAVORITES_POPUP_MAX_HEIGHT)
             placeFavorites()
         },
         toggleActionPopup,
