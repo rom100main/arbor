@@ -117,6 +117,23 @@ export const NavigationState = Schema.Struct({
 })
 export type NavigationState = typeof NavigationState.Type
 
+export const NavigationDirection = Schema.Literals(["back", "forward"])
+export type NavigationDirection = typeof NavigationDirection.Type
+
+export const NavigationPopup = Schema.Struct({
+    tabId: TabId,
+    activeIndex: Schema.Int,
+    entries: Schema.Array(
+        Schema.Struct({
+            index: Schema.Int,
+            url: Schema.String,
+            title: Schema.String,
+            favicon: Schema.NullOr(Schema.String),
+        }),
+    ),
+})
+export type NavigationPopup = typeof NavigationPopup.Type
+
 export const BrowserSnapshot = Schema.Struct({
     containers: Schema.Array(ContainerMeta),
     tabs: Schema.Array(TabNode),

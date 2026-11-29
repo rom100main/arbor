@@ -7,6 +7,7 @@ import { DownloadsPopup } from "./popups/Downloads/DownloadsPopup"
 import { ExtensionsPopup } from "./popups/Extensions/ExtensionsPopup"
 import { FavoritesPopup } from "./popups/Favorites/FavoritesPopup"
 import { FindBar } from "./popups/Find/FindBar"
+import { NavigationPopup } from "./popups/Navigation/NavigationPopup"
 import { OmniboxPopup } from "./popups/Omnibox/OmniboxPopup"
 import { PermissionApp } from "./popups/Permissions/PermissionApp"
 import { RenameApp } from "./popups/Rename/RenameApp"
@@ -28,6 +29,7 @@ export default function App() {
     if (appMode === "newtab") return <NewTabApp />
     if (appMode === "settings") return <SettingsApp />
     if (appMode === "find") return <FindBar />
+    if (appMode === "navigation-popup") return <NavigationPopup />
     return <MainShell />
 }
 
@@ -43,6 +45,7 @@ type AppMode =
     | "history"
     | "newtab"
     | "find"
+    | "navigation-popup"
 
 const getAppMode = (): AppMode => {
     // Internal pages carry their route in the path, not a query param: arbor://settings/search.
@@ -57,5 +60,6 @@ const getAppMode = (): AppMode => {
     if (searchParams.has("favorites")) return "favorites"
     if (searchParams.has("permission")) return "permission"
     if (searchParams.has("find")) return "find"
+    if (searchParams.has("navigation-popup")) return "navigation-popup"
     return "main"
 }

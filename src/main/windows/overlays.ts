@@ -6,7 +6,13 @@
 import { Predicate } from "effect"
 import { BrowserWindow, type BrowserWindowConstructorOptions } from "electron"
 
-import type { Anchor, FavoriteId, FavoritesMode, RenameTarget } from "../../shared/protocol"
+import type {
+    Anchor,
+    FavoriteId,
+    FavoritesMode,
+    NavigationPopup,
+    RenameTarget,
+} from "../../shared/protocol"
 import type { Pusher } from "../ipc/router"
 import { loadRenderer, preloadPath } from "./paths"
 
@@ -45,6 +51,8 @@ const DISMISS_WINDOW_MS = 400
 const POPUP_GAP = 6
 
 const OMNIBOX_MAX_HEIGHT = 400
+const NAVIGATION_POPUP_WIDTH = 520
+const NAVIGATION_POPUP_MAX_HEIGHT = 420
 
 const EXTENSIONS_POPUP_WIDTH = 320
 const EXTENSIONS_POPUP_DEFAULT_HEIGHT = 72
@@ -94,6 +102,8 @@ export interface Overlays {
     readonly setOmniboxHeight: (height: number) => void
     /** Whether the omnibox popup exists, so it can take Enter itself. */
     readonly omniboxOpen: () => boolean
+    readonly showNavigationPopup: (anchor: Anchor, context: NavigationPopup) => void
+    readonly closeNavigationPopup: () => void
 
     readonly toggleExtensions: (anchor: Anchor) => void
     readonly closeExtensions: () => void
@@ -157,6 +167,7 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
             alive(extensions) ||
             alive(downloads) ||
             alive(favorites) ||
+            alive(navigationPopup) ||
             actionPopup !== null ||
             libraryPopups.size > 0
         if (next === toolbarPopupShown) return
@@ -211,6 +222,46 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
 
     const hideOmnibox = (): void => {
         if (alive(omnibox)) omnibox.hide()
+    }
+
+    // --- back/forward navigation history
+
+    let navigationPopup: BrowserWindow | null = null
+    const closeNavigationPopup = (): void => {
+        if (alive(navigationPopup)) navigationPopup.destroy()
+        navigationPopup = null
+        syncToolbarPopup()
+    }
+
+    const showNavigationPopup = (anchor: Anchor, context: NavigationPopup): void => {
+        closeNavigationPopup()
+        if (context.entries.length === 0) return
+        const bounds = win.getContentBounds()
+        const width = Math.min(NAVIGATION_POPUP_WIDTH, bounds.width - 12)
+        const height = Math.min(
+            NAVIGATION_POPUP_MAX_HEIGHT,
+            context.entries.length * 30 + 20,
+            anchor.y - POPUP_GAP,
+        )
+        if (width <= 0 || height <= 12) return
+        const created = overlayWindow(win, {
+            x: Math.round(bounds.x + clamp(anchor.x, 6, bounds.width - width - 6)),
+            y: Math.round(bounds.y + anchor.y - height - POPUP_GAP),
+            width: Math.round(width),
+            height: Math.round(height),
+            webPreferences: { preload: preloadPath },
+        })
+        navigationPopup = created
+        created.on("closed", () => {
+            if (navigationPopup === created) navigationPopup = null
+            syncToolbarPopup()
+        })
+        created.on("blur", closeNavigationPopup)
+        ipc.attach(created.webContents)
+        created.webContents.on("did-finish-load", () => ipc.push("navigationPopup", context))
+        void loadRenderer(created, "navigation-popup")
+        created.show()
+        syncToolbarPopup()
     }
 
     // --- extensions popup
@@ -641,6 +692,8 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
             placeOmnibox()
         },
         omniboxOpen: () => alive(omnibox),
+        showNavigationPopup,
+        closeNavigationPopup,
         toggleExtensions,
         closeExtensions: () => closeExtensions(),
         setExtensionsHeight: (height) => {
@@ -672,6 +725,7 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
         findBarOpen: () => alive(findBar) && findBar.isVisible(),
         closeAll: () => {
             if (alive(omnibox)) omnibox.destroy()
+            closeNavigationPopup()
             closeExtensions()
             closeDownloads()
             closeFavorites()

@@ -1,0 +1,37 @@
+.navigation-popup-root {
+    height: 100vh;
+    padding: 6px;
+    overflow: hidden;
+    background: transparent;
+}
+
+.navigation-popup-card {
+    height: 100%;
+    padding: 4px;
+}
+
+.navigation-popup-list {
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.navigation-popup-row {
+    width: 100%;
+    font: inherit;
+    font-size: var(--font-size-body);
+    color: var(--color-text);
+    text-align: left;
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+
+    &:hover,
+    &:focus-visible {
+        background: var(--color-hover);
+    }
+
+    &:focus-visible {
+        outline: var(--outline-focus);
+        outline-offset: -2px;
+    }
+}

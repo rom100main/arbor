@@ -34,6 +34,8 @@ import {
     HistoryEntryId,
     HistoryQuery,
     HistorySnapshot,
+    NavigationDirection,
+    NavigationPopup,
     OmniboxActivation,
     PermissionPromptRequest,
     PinnedActionInfo,
@@ -297,6 +299,18 @@ export const Events = {
     omniboxActivate: event(OmniboxActivation),
     omniboxMoveSelection: event(Delta),
     omniboxActivateSelected: event(),
+    navigationPopupOpen: event(
+        Schema.Struct({ tabId: TabId, direction: NavigationDirection, anchor: Anchor }),
+    ),
+    navigationPopupSelect: event(
+        Schema.Struct({
+            tabId: TabId,
+            activeIndex: Schema.Int,
+            index: Schema.Int,
+            url: Schema.String,
+        }),
+    ),
+    navigationPopupClose: event(),
     // Ids, not objects: main reads the current name and color from the store.
     openRenameModal: event(
         Schema.Union([
@@ -349,6 +363,7 @@ export const Pushes = {
     omniboxMoveSelection: push(Delta),
     omniboxActivateSelected: push(),
     omniboxActivated: push(),
+    navigationPopup: push(NavigationPopup),
     renameTarget: push(RenameTarget),
     permissionRequest: push(PermissionPromptRequest),
     shellEdge: push(RevealEdge),

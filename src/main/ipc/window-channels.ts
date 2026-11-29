@@ -30,6 +30,7 @@ import {
     type ViewHandle,
     type WindowHandle,
 } from "../windows/host"
+import { navigationPopup, selectNavigationEntry } from "../windows/navigation-popup"
 import type { Overlays } from "../windows/overlays"
 import type { TabMediaController } from "../windows/tab-media"
 import type { EventHandlers, IpcPushService, RequestHandlers } from "./router"
@@ -305,6 +306,28 @@ export const windowEvents = (ctx: WindowContext): EventHandlers<never> => {
         })
 
     return {
+        navigationPopupOpen: ({ tabId, direction, anchor }) =>
+            Effect.gen(function* () {
+                const visited = yield* ctx.history.snapshot
+                if (snapshot(yield* store.state).activeTabId !== tabId) return
+                const view = ctx.viewOf(tabId)
+                if (!view || view.webContents.isDestroyed()) return
+                const context = navigationPopup(
+                    view.webContents.navigationHistory,
+                    tabId,
+                    direction,
+                    visited.entries,
+                )
+                yield* Effect.sync(() => overlays.showNavigationPopup(anchor, context))
+            }),
+        navigationPopupSelect: ({ tabId, activeIndex, index, url }) =>
+            Effect.sync(() => {
+                overlays.closeNavigationPopup()
+                const view = ctx.viewOf(tabId)
+                if (!view || view.webContents.isDestroyed()) return
+                selectNavigationEntry(view.webContents.navigationHistory, activeIndex, index, url)
+            }),
+        navigationPopupClose: () => Effect.sync(() => overlays.closeNavigationPopup()),
         omniboxUpdate: ({ query, rect }) =>
             Effect.sync(() => {
                 lastQuery = query

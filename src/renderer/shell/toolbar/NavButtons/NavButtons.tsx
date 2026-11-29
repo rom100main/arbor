@@ -23,6 +23,21 @@ export const NavButtons = (props: { tabId: TabId | null; navigation: NavigationS
             event.preventDefault()
             void window.arbor[direction]({ tabId: props.tabId, background: true })
         }
+    const showHistory =
+        (direction: "back" | "forward") =>
+        (event: MouseEvent): void => {
+            event.preventDefault()
+            if (props.tabId === null || !(event.currentTarget instanceof HTMLElement)) return
+            const rect = event.currentTarget.getBoundingClientRect()
+            const bar = event.currentTarget.closest<HTMLElement>(".toolbar")
+            const transform = bar ? getComputedStyle(bar).transform : "none"
+            const offset = transform === "none" ? 0 : new DOMMatrixReadOnly(transform).m42
+            window.arbor.navigationPopupOpen({
+                tabId: props.tabId,
+                direction,
+                anchor: { x: rect.x, y: rect.y - offset, width: rect.width },
+            })
+        }
 
     return (
         <div class="nav-buttons">
@@ -32,6 +47,7 @@ export const NavButtons = (props: { tabId: TabId | null; navigation: NavigationS
                 disabled={props.tabId === null || !props.navigation.canGoBack}
                 onClick={step("goBack")}
                 onAuxClick={openInBackground("goBack")}
+                onContextMenu={showHistory("back")}
             />
             <Button
                 icon="arrow-right"
@@ -39,6 +55,7 @@ export const NavButtons = (props: { tabId: TabId | null; navigation: NavigationS
                 disabled={props.tabId === null || !props.navigation.canGoForward}
                 onClick={step("goForward")}
                 onAuxClick={openInBackground("goForward")}
+                onContextMenu={showHistory("forward")}
             />
             <Button
                 icon="reload"
