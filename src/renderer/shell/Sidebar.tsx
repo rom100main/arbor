@@ -2,7 +2,6 @@ import { For, Show, createEffect, createMemo, createSignal, onCleanup } from "so
 
 import type { ContainerId, TabId } from "../../shared/protocol"
 import type { SidebarVisibility } from "../../shared/settings"
-import { Button } from "../common/Button/Button"
 import { Icon } from "../common/Icon/Icon"
 import { requestOmniboxFocus, useTabTreeFocus } from "../common/store/focus"
 import { useContainerTabs, useSnapshot, useTreeMeta, type TreeMeta } from "../common/store/snapshot"
@@ -157,18 +156,6 @@ export const Sidebar = (props: {
                         </For>
                     </div>
                 </div>
-                <Button
-                    class="new-tab"
-                    icon="plus"
-                    iconSize={14}
-                    ariaLabel="New tab"
-                    onClick={async () => {
-                        await window.arbor.createTab({})
-                        requestOmniboxFocus()
-                    }}
-                >
-                    <span class="new-tab-label">New tab</span>
-                </Button>
             </div>
         </aside>
     )
@@ -423,6 +410,21 @@ const TabPage = (props: {
                     />
                 )}
             </For>
+            <button
+                class="tree-row tab-row new-tab"
+                type="button"
+                aria-label="New tab"
+                title="New tab"
+                onClick={async () => {
+                    await window.arbor.createTab({})
+                    requestOmniboxFocus()
+                }}
+            >
+                <span class="row-leading" aria-hidden="true">
+                    <Icon name="plus" size={14} />
+                </span>
+                <span class="tab-title">New tab</span>
+            </button>
         </div>
     )
 }
