@@ -41,6 +41,17 @@ export const TabNode = Schema.Struct({
 })
 export type TabNode = typeof TabNode.Type
 
+/** Live media state belongs to a view and is never persisted. */
+export const TabMedia = Schema.Struct({
+    tabId: TabId,
+    audible: Schema.Boolean,
+    muted: Schema.Boolean,
+    playback: Schema.NullOr(Schema.Literals(["playing", "paused"])),
+})
+export type TabMedia = typeof TabMedia.Type
+export const TabMediaSnapshot = Schema.Array(TabMedia)
+export type TabMediaSnapshot = typeof TabMediaSnapshot.Type
+
 export const ClosedSubtree = Schema.Struct({
     /** Removed tab followed by its descendants, parents before children. */
     nodes: Schema.Array(TabNode),

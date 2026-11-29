@@ -31,6 +31,7 @@ import {
     type WindowHandle,
 } from "../windows/host"
 import type { Overlays } from "../windows/overlays"
+import type { TabMediaController } from "../windows/tab-media"
 import type { EventHandlers, IpcPushService, RequestHandlers } from "./router"
 
 export interface WindowContext {
@@ -43,6 +44,7 @@ export interface WindowContext {
     readonly downloads: DownloadsService
     readonly history: HistoryService
     readonly favorites: FavoritesService
+    readonly media: TabMediaController
     readonly handle: WindowHandle
     readonly overlays: Overlays
     readonly viewOf: (tabId: TabId) => ViewHandle | undefined
@@ -124,6 +126,7 @@ export const windowRequests = (ctx: WindowContext): RequestHandlers<never> => {
                     ),
                 )
             }),
+        getTabMedia: () => Effect.sync(() => ctx.media.snapshot()),
         getSettings: () => settings.get,
         setSettings: (patch) => settings.set(patch),
 
@@ -158,6 +161,8 @@ export const windowRequests = (ctx: WindowContext): RequestHandlers<never> => {
 
         createTab: ({ url }) => store.createTab(url),
         selectTab: ({ tabId }) => store.selectTab(tabId),
+        mediaToggleMute: ({ tabId }) => Effect.sync(() => ctx.media.toggleMute(tabId)),
+        mediaTogglePlayback: ({ tabId }) => Effect.promise(() => ctx.media.togglePlayback(tabId)),
         setCollapsed: ({ tabId, collapsed }) => store.setCollapsed(tabId, collapsed),
         closeTab: ({ tabId, confirmed }) => closeTab(tabId, confirmed),
         renameTab: ({ tabId, label }) => store.renameTab(tabId, label),

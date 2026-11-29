@@ -39,6 +39,7 @@ import {
 } from "./host"
 import { internalFavicon, isInternalPageUrl } from "./internal-page-urls"
 import { menuModel, sameMenuModel } from "./menu"
+import { TabMediaController } from "./tab-media"
 
 export interface WindowManagerService {
     /** Open the main window and run it. Completes when the user closes it: the app then quits. */
@@ -98,6 +99,9 @@ export class WindowManager extends Context.Service<WindowManager, WindowManagerS
                 const { overlays } = handle
 
                 const views = new Map<TabId, ViewHandle>()
+                const media = new TabMediaController((state) =>
+                    background(pushes.push("tabMedia", state)),
+                )
                 let shown: TabId | null = null
                 // Views change from the store's changes and from `ensureTabView`, one at a time.
                 const lock = yield* Semaphore.make(1)
@@ -122,6 +126,7 @@ export class WindowManager extends Context.Service<WindowManager, WindowManagerS
                         if (existing) return existing
                         const view = yield* handle.createView(tab.id, sessionKeyFor(tab))
                         views.set(tab.id, view)
+                        media.attach(tab.id, view.webContents)
                         yield* loadInBackground(view, tab.url)
                         return view
                     })
@@ -144,6 +149,7 @@ export class WindowManager extends Context.Service<WindowManager, WindowManagerS
                             )
                                 continue
                             views.delete(tabId)
+                            media.remove(tabId)
                             if (shown === tabId) shown = null
                             yield* handle.close(view)
                         }
@@ -406,6 +412,7 @@ export class WindowManager extends Context.Service<WindowManager, WindowManagerS
                     downloads,
                     history,
                     favorites,
+                    media,
                     handle,
                     overlays,
                     viewOf: (tabId) => views.get(tabId),

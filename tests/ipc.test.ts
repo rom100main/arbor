@@ -31,6 +31,7 @@ beforeEach(() => {
 /** The store requests served by the real store, the rest by stubs. */
 const handlersFor = (store: StoreService): RequestHandlers<never> => ({
     getSnapshot: () => store.snapshot,
+    getTabMedia: () => Effect.succeed([]),
     getSettings: () => Effect.succeed(DEFAULT_SETTINGS),
     setSettings: () => Effect.succeed(DEFAULT_SETTINGS),
     extensionActionInfo: ({ extensionId }) =>
@@ -44,6 +45,8 @@ const handlersFor = (store: StoreService): RequestHandlers<never> => ({
     reorderContainer: ({ containerId, toIndex }) => store.reorderContainer(containerId, toIndex),
     createTab: ({ url }) => store.createTab(url),
     selectTab: ({ tabId }) => store.selectTab(tabId),
+    mediaToggleMute: () => Effect.void,
+    mediaTogglePlayback: () => Effect.void,
     setCollapsed: ({ tabId, collapsed }) => store.setCollapsed(tabId, collapsed),
     closeTab: ({ tabId }) => store.closeTab(tabId),
     renameTab: ({ tabId, label }) => store.renameTab(tabId, label),

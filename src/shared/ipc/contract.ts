@@ -40,6 +40,7 @@ import {
     RenameTarget,
     RevealEdge,
     TabId,
+    TabMediaSnapshot,
     UpdateStatus,
 } from "../protocol"
 import { Settings, type SettingsPatch } from "../settings-schema"
@@ -115,6 +116,7 @@ const SettingsInput = Schema.declare((input: unknown): input is SettingsPatch =>
 
 export const Requests = {
     getSnapshot: request({ success: BrowserSnapshot }),
+    getTabMedia: request({ success: TabMediaSnapshot }),
     getSettings: request({ success: Settings }),
     setSettings: request({ payload: SettingsInput, success: Settings, error: SettingsRejected }),
 
@@ -166,6 +168,8 @@ export const Requests = {
         error: Schema.Union([UnknownContainer, NoContainer]),
     }),
     selectTab: request({ payload: Schema.Struct({ tabId: TabId }), error: UnknownTab }),
+    mediaToggleMute: request({ payload: Schema.Struct({ tabId: TabId }) }),
+    mediaTogglePlayback: request({ payload: Schema.Struct({ tabId: TabId }) }),
     setCollapsed: request({
         payload: Schema.Struct({ tabId: TabId, collapsed: Schema.Boolean }),
         error: UnknownTab,
@@ -335,6 +339,7 @@ export const Events = {
 
 export const Pushes = {
     state: push(BrowserSnapshot),
+    tabMedia: push(TabMediaSnapshot),
     settings: push(Settings),
     focusOmnibox: push(),
     focusTabTree: push(),

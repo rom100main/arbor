@@ -34,6 +34,8 @@
     "news",
     "pencil",
     "photo",
+    "player-pause",
+    "player-play",
     "plus",
     "puzzle",
     "regex",
@@ -46,6 +48,8 @@
     "star",
     "sun",
     "trash",
+    "volume",
+    "volume-off",
     "world",
     "x"
 ]

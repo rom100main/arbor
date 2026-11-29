@@ -24,9 +24,30 @@
     padding-left: calc((var(--sidebar-compact-width) - 16px - 16px) / 2);
 
     .tab-title,
+    .tab-media,
     .tab-close {
         visibility: hidden;
         opacity: 0;
+    }
+}
+
+.tab-media {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-sm);
+
+    &:hover {
+        color: var(--color-text);
+        background: var(--color-hover);
     }
 }
 
@@ -60,7 +81,7 @@
 
     &::after {
         position: absolute;
-        inset: -5px;
+        inset: -5px -3px -5px -2px;
         content: "";
     }
 

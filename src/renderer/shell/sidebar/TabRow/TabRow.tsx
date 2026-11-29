@@ -16,6 +16,7 @@ import {
 import { Favicon } from "../../../common/Favicon/Favicon"
 import { Icon } from "../../../common/Icon/Icon"
 import { useSnapshot } from "../../../common/store/snapshot"
+import { useTabMedia } from "../../../common/store/tab-media"
 import { TreeRow } from "../../../common/TreeRow/TreeRow"
 
 import "./TabRow.css"
@@ -29,6 +30,8 @@ export const TabRow = (props: {
     onFocus: () => void
 }) => {
     const snapshot = useSnapshot()
+    const media = useTabMedia()
+    const tabMedia = () => media().find((entry) => entry.tabId === props.tab.id)
     const label = () => displayTabLabel(props.tab)
     // The last tab of the last container cannot be closed (domain guard).
     const closeProtected = () => {
@@ -128,6 +131,49 @@ export const TabRow = (props: {
                 </Show>
             </div>
             <span class="tab-title">{label()}</span>{" "}
+            <Show when={tabMedia()}>
+                {(state) => (
+                    <>
+                        <Show when={state().playback}>
+                            <button
+                                class="tab-media"
+                                type="button"
+                                aria-label={
+                                    state().playback === "playing" ? "Pause media" : "Play media"
+                                }
+                                title={
+                                    state().playback === "playing" ? "Pause media" : "Play media"
+                                }
+                                onClick={(event) => {
+                                    event.stopPropagation()
+                                    void window.arbor.mediaTogglePlayback({ tabId: props.tab.id })
+                                }}
+                            >
+                                <Icon
+                                    name={
+                                        state().playback === "playing"
+                                            ? "player-pause"
+                                            : "player-play"
+                                    }
+                                    size={14}
+                                />
+                            </button>
+                        </Show>
+                        <button
+                            class="tab-media"
+                            type="button"
+                            aria-label={state().muted ? "Unmute tab" : "Mute tab"}
+                            title={state().muted ? "Unmute tab" : "Mute tab"}
+                            onClick={(event) => {
+                                event.stopPropagation()
+                                void window.arbor.mediaToggleMute({ tabId: props.tab.id })
+                            }}
+                        >
+                            <Icon name={state().muted ? "volume-off" : "volume"} size={14} />
+                        </button>
+                    </>
+                )}
+            </Show>
             <Show when={!closeProtected()}>
                 <button
                     class="tab-close"

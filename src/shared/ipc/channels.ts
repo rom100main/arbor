@@ -7,6 +7,7 @@
 /** Renderer asks, main answers. */
 export const REQUESTS = {
     getSnapshot: "arbor:get-snapshot",
+    getTabMedia: "arbor:tab-media:get",
     getSettings: "arbor:settings:get",
     setSettings: "arbor:settings:set",
 
@@ -32,6 +33,8 @@ export const REQUESTS = {
     goBack: "arbor:tab:back",
     goForward: "arbor:tab:forward",
     reload: "arbor:tab:reload",
+    mediaToggleMute: "arbor:tab:media-mute",
+    mediaTogglePlayback: "arbor:tab:media-playback",
 
     downloadsList: "arbor:downloads:list",
     downloadCancel: "arbor:downloads:cancel",
@@ -97,6 +100,7 @@ export const EVENTS = {
 /** Main tells renderers. The preload exposes each as `on<Key>`. */
 export const PUSHES = {
     state: "arbor:state",
+    tabMedia: "arbor:tab-media:changed",
     settings: "arbor:settings:changed",
     focusOmnibox: "arbor:focus-omnibox",
     focusTabTree: "arbor:focus-tab-tree",
