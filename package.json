@@ -28,30 +28,29 @@
     },
     "dependencies": {
         "@ghostery/adblocker-electron": "^2.20.3",
-        "@solidjs/web": "^2.0.1",
-        "@tabler/icons": "^3.52.0",
-        "effect": "^4.1.4",
+        "@solidjs/web": "^2.0.4",
+        "@tabler/icons": "^3.53.0",
+        "effect": "^4.1.7",
         "electron-chrome-extensions": "^4.10.0",
         "electron-chrome-web-store": "^0.13.0",
         "electron-updater": "^6.8.11",
-        "solid-js": "^2.0.1"
+        "solid-js": "^2.0.4"
     },
     "devDependencies": {
         "@solidjs/vite-plugin": "^3.0.1",
-        "@types/node": "^26.6.6",
-        "electron": "^45.3.4",
+        "@types/node": "^26.6.11",
+        "electron": "^45.5.0",
         "electron-builder": "26.18.1",
         "generate-license-file": "^4.2.5",
-        "stylelint": "^17.16.0",
-        "stylelint-config-recess-order": "^7.10.1",
-        "stylelint-config-standard": "^40.0.0",
+        "stylelint": "^18.1.0",
+        "stylelint-config-recess-order": "^7.10.2",
+        "stylelint-config-standard": "^41.1.0",
         "typescript": "^7.0.2",
-        "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000",
+        "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
         "vite-plugin-electron": "^1.2.0",
-        "vite-plus": "^1.7.0"
+        "vite-plus": "^1.8.0"
     },
     "overrides": {
-        "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000",
         "adm-zip": "^0.6.1",
         "minimatch@^9.0.3": "11.0.5",
         "minimatch@^10.2.5": "11.0.5",
