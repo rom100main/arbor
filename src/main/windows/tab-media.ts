@@ -2,33 +2,40 @@ import type { WebContents } from "electron"
 
 import type { TabId, TabMedia, TabMediaSnapshot } from "../../shared/protocol"
 
-// A frame remembers only elements that have actually played.
-// This avoids starting unrelated videos or ads when the user resumes a paused tab.
-const inspectMedia = `(() => {
+type MediaAction = "inspect" | "pause" | "resume"
+
+/** Runs in the page: it must not depend on variables or imports outside this function. */
+const mediaInFrame = (action: MediaAction): { playing: boolean; available: boolean } | void => {
     const key = Symbol.for("arbor.tabMedia")
-    const state = globalThis[key] ||= { last: [] }
-    const media = Array.from(document.querySelectorAll("audio, video"))
-    const playing = media.filter((item) => !item.paused && !item.ended)
-    if (playing.length) state.last = playing
+    const state: { last: HTMLMediaElement[] } = Reflect.get(globalThis, key) ?? { last: [] }
+    Reflect.set(globalThis, key, state)
+
+    if (action === "resume") {
+        const play = async (item: HTMLMediaElement): Promise<void> => {
+            try {
+                await item.play()
+            } catch {
+                // A page may reject playback, for example when the media is no longer available.
+            }
+        }
+        for (const item of state.last) {
+            if (item.isConnected && item.paused && !item.ended) void play(item)
+        }
+        return
+    }
+
+    const playing = Array.from(document.querySelectorAll<HTMLMediaElement>("audio, video")).filter(
+        (item) => !item.paused && !item.ended,
+    )
+    // Remember only elements that have played, so resume does not start unrelated videos or ads.
+    if (playing.length > 0) state.last = playing
+    if (action === "pause") {
+        for (const item of playing) item.pause()
+        return
+    }
     state.last = state.last.filter((item) => item.isConnected && !item.ended)
     return { playing: playing.length > 0, available: state.last.length > 0 }
-})()`
-
-const pauseMedia = `(() => {
-    const key = Symbol.for("arbor.tabMedia")
-    const state = globalThis[key] ||= { last: [] }
-    const playing = Array.from(document.querySelectorAll("audio, video"))
-        .filter((item) => !item.paused && !item.ended)
-    if (playing.length) state.last = playing
-    for (const item of playing) item.pause()
-})()`
-
-const resumeMedia = `(() => {
-    const state = globalThis[Symbol.for("arbor.tabMedia")]
-    for (const item of state?.last || []) {
-        if (item.isConnected && item.paused && !item.ended) void item.play().catch(() => {})
-    }
-})()`
+}
 
 /** Live media controls for views; removed with the view, not written to the tab store. */
 export class TabMediaController {
@@ -74,11 +81,13 @@ export class TabMediaController {
         const contents = this.views.get(tabId)
         const playback = this.states.get(tabId)?.playback
         if (!contents || contents.isDestroyed() || !playback) return
-        await this.runInFrames(contents, playback === "playing" ? pauseMedia : resumeMedia)
+        await this.runInFrames(contents, playback === "playing" ? "pause" : "resume")
         await this.refresh(tabId, contents)
     }
 
-    private async runInFrames(contents: WebContents, script: string): Promise<unknown[]> {
+    private async runInFrames(contents: WebContents, action: MediaAction): Promise<unknown[]> {
+        // Electron evaluates source in each frame, after TypeScript has compiled this function.
+        const script = `(${mediaInFrame.toString()})(${JSON.stringify(action)})`
         try {
             return await Promise.all(
                 contents.mainFrame.framesInSubtree.map(async (frame) => {
@@ -100,7 +109,7 @@ export class TabMediaController {
         if (contents.isDestroyed() || this.views.get(tabId) !== contents) return
         const revision = (this.revisions.get(tabId) ?? 0) + 1
         this.revisions.set(tabId, revision)
-        const frames = await this.runInFrames(contents, inspectMedia)
+        const frames = await this.runInFrames(contents, "inspect")
         if (
             contents.isDestroyed() ||
             this.views.get(tabId) !== contents ||

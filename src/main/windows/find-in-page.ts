@@ -43,130 +43,151 @@ export const buildFindRegExp = (find: FindQuery): BuiltFindRegExp => {
     }
 }
 
-/**
- * The in-page script.
- * It is a function taking `(args)` so the query travels as JSON, never as embedded source.
- * State lives on `window.__arborFind` per frame.
- */
-const FIND_IMPL = `
-(function (args) {
-  const state = window.__arborFind = window.__arborFind || { ranges: [], active: -1 }
-  const HIGHLIGHT = "arbor-find"
-  const ACTIVE = "arbor-find-active"
+type FrameArgs =
+    | { readonly op: "clear" }
+    | { readonly op: "info" }
+    | { readonly op: "activate"; readonly localActive: number; readonly scroll: boolean }
+    | ({ readonly op: "search"; readonly max: number } & FindQuery)
 
-  const clearHighlights = () => {
-    try { CSS.highlights.delete(HIGHLIGHT) } catch (e) {}
-    try { CSS.highlights.delete(ACTIVE) } catch (e) {}
-  }
+/** Runs in each frame, so it must not depend on imports or variables outside this function. */
+const findInFrame = (args: FrameArgs): { total: number; error: string | null } => {
+    const state: { ranges: Range[]; active: number } = Reflect.get(window, "__arborFind") ?? {
+        ranges: [],
+        active: -1,
+    }
+    Reflect.set(window, "__arborFind", state)
+    const highlight = "arbor-find"
+    const activeHighlight = "arbor-find-active"
 
-  const ensureStyles = () => {
-    if (document.getElementById("arbor-find-style")) return
-    const style = document.createElement("style")
-    style.id = "arbor-find-style"
-    style.textContent =
-      "::highlight(arbor-find) { background: #fff176; color: inherit; }" +
-      "::highlight(arbor-find-active) { background: #ff9800; color: #111; }"
-    document.head.appendChild(style)
-  }
+    const clearHighlights = (): void => {
+        try {
+            CSS.highlights.delete(highlight)
+        } catch {
+            // The Custom Highlights API may be unavailable in this frame.
+        }
+        try {
+            CSS.highlights.delete(activeHighlight)
+        } catch {
+            // The Custom Highlights API may be unavailable in this frame.
+        }
+    }
+    const ensureStyles = (): void => {
+        if (document.getElementById("arbor-find-style")) return
+        const style = document.createElement("style")
+        style.id = "arbor-find-style"
+        style.textContent =
+            "::highlight(arbor-find) { background: #fff176; color: inherit; }" +
+            "::highlight(arbor-find-active) { background: #ff9800; color: #111; }"
+        document.head.appendChild(style)
+    }
+    const scrollTo = (range: Range): void => {
+        try {
+            range.startContainer.parentElement?.scrollIntoView({
+                block: "center",
+                inline: "nearest",
+                behavior: "auto",
+            })
+        } catch {
+            // A page can remove the range while it is being activated.
+        }
+    }
 
-  const scrollTo = (range) => {
-    try {
-      const el = range.startContainer.parentElement
-      if (el && typeof el.scrollIntoView === "function") {
-        el.scrollIntoView({ block: "center", inline: "nearest", behavior: "auto" })
-      }
-    } catch (e) {}
-  }
+    if (args.op === "clear") {
+        clearHighlights()
+        state.ranges = []
+        state.active = -1
+        return { total: 0, error: null }
+    }
+    if (args.op === "info") return { total: state.ranges.length, error: null }
+    if (args.op === "activate") {
+        const local = args.localActive
+        if (local < 0 || local >= state.ranges.length) {
+            try {
+                CSS.highlights.delete(activeHighlight)
+            } catch {
+                // The Custom Highlights API may be unavailable in this frame.
+            }
+            state.active = -1
+        } else {
+            ensureStyles()
+            try {
+                CSS.highlights.set(activeHighlight, new Highlight(state.ranges[local]))
+            } catch {
+                // The Custom Highlights API may be unavailable in this frame.
+            }
+            state.active = local
+            if (args.scroll) scrollTo(state.ranges[local])
+        }
+        return { total: state.ranges.length, error: null }
+    }
 
-  if (args.op === "clear") {
     clearHighlights()
     state.ranges = []
     state.active = -1
-    return { total: 0, error: null }
-  }
+    if (!args.query) return { total: 0, error: null }
 
-  if (args.op === "info") {
-    return { total: state.ranges.length, error: null }
-  }
-
-  if (args.op === "activate") {
-    const local = args.localActive
-    if (local < 0 || local >= state.ranges.length) {
-      try { CSS.highlights.delete(ACTIVE) } catch (e) {}
-      state.active = -1
-    } else {
-      ensureStyles()
-      try { CSS.highlights.set(ACTIVE, new Highlight(state.ranges[local])) } catch (e) {}
-      state.active = local
-      if (args.scroll) scrollTo(state.ranges[local])
+    const escapeRe = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+    const source = args.regex ? args.query : escapeRe(args.query)
+    const pattern = args.wholeWord ? `(?<!\\w)(?:${source})(?!\\w)` : source
+    const flags = args.caseSensitive ? "g" : "gi"
+    let re: RegExp
+    try {
+        re = new RegExp(pattern, flags)
+    } catch (error) {
+        return { total: 0, error: error instanceof Error ? error.message : String(error) }
     }
-    return { total: state.ranges.length, error: null }
-  }
 
-  // op: "search"
-  clearHighlights()
-  state.ranges = []
-  state.active = -1
-  if (!args.query) return { total: 0, error: null }
+    ensureStyles()
+    const walker = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_TEXT, {
+        acceptNode: (node) => {
+            const parent = node.parentElement
+            if (!parent) return NodeFilter.FILTER_REJECT
+            const tag = parent.tagName
+            if (
+                tag === "SCRIPT" ||
+                tag === "STYLE" ||
+                tag === "NOSCRIPT" ||
+                tag === "IFRAME" ||
+                tag === "TEMPLATE"
+            )
+                return NodeFilter.FILTER_REJECT
+            return node.nodeValue && node.nodeValue.length > 0
+                ? NodeFilter.FILTER_ACCEPT
+                : NodeFilter.FILTER_REJECT
+        },
+    })
 
-  const escapeRe = (s) => s.replace(/[.*+?^$\\{\\}()|[\\]\\\\]/g, "\\\\$&")
-  const source = args.regex ? String(args.query) : escapeRe(String(args.query))
-  const pattern = args.wholeWord ? "(?<!\\\\w)(?:" + source + ")(?!\\\\w)" : source
-  const flags = args.caseSensitive ? "g" : "gi"
-  let re
-  try {
-    re = new RegExp(pattern, flags)
-  } catch (e) {
-    return { total: 0, error: e && e.message ? String(e.message) : String(e) }
-  }
-
-  ensureStyles()
-  const MAX = args.max || 10000
-  const walker = document.createTreeWalker(
-    document.documentElement,
-    NodeFilter.SHOW_TEXT,
-    {
-      acceptNode: (node) => {
-        const parent = node.parentElement
-        if (!parent) return NodeFilter.FILTER_REJECT
-        const tag = parent.tagName
-        if (tag === "SCRIPT" || tag === "STYLE" || tag === "NOSCRIPT" || tag === "IFRAME" || tag === "TEMPLATE") {
-          return NodeFilter.FILTER_REJECT
+    let node: Node | null
+    while ((node = walker.nextNode()) && state.ranges.length < args.max) {
+        const text = node.nodeValue
+        if (text === null) continue
+        re.lastIndex = 0
+        let match: RegExpExecArray | null
+        while ((match = re.exec(text)) !== null) {
+            if (state.ranges.length >= args.max) break
+            const at = match.index
+            const length = match[0].length
+            if (length === 0) {
+                re.lastIndex = at + 1
+                continue
+            }
+            const range = document.createRange()
+            range.setStart(node, at)
+            range.setEnd(node, at + length)
+            // Hidden text has no boxes: Chrome does not count it either.
+            if (range.getClientRects().length === 0) continue
+            state.ranges.push(range)
         }
-        return node.nodeValue && node.nodeValue.length > 0
-          ? NodeFilter.FILTER_ACCEPT
-          : NodeFilter.FILTER_REJECT
-      },
-    },
-  )
-
-  let node
-  while ((node = walker.nextNode()) && state.ranges.length < MAX) {
-    const text = node.nodeValue
-    re.lastIndex = 0
-    let match
-    while ((match = re.exec(text)) !== null) {
-      if (state.ranges.length >= MAX) break
-      const at = match.index
-      const length = match[0].length
-      if (length === 0) {
-        re.lastIndex = at + 1
-        continue
-      }
-      const range = document.createRange()
-      range.setStart(node, at)
-      range.setEnd(node, at + length)
-      // Hidden text (display: none and friends) has no boxes: Chrome does not count it either.
-      if (range.getClientRects().length === 0) continue
-      state.ranges.push(range)
     }
-  }
-
-  if (state.ranges.length > 0) {
-    try { CSS.highlights.set(HIGHLIGHT, new Highlight(...state.ranges)) } catch (e) {}
-  }
-  return { total: state.ranges.length, error: null }
-})`
+    if (state.ranges.length > 0) {
+        try {
+            CSS.highlights.set(highlight, new Highlight(...state.ranges))
+        } catch {
+            // The Custom Highlights API may be unavailable in this frame.
+        }
+    }
+    return { total: state.ranges.length, error: null }
+}
 
 interface FrameResult {
     readonly total: number
@@ -177,12 +198,12 @@ interface FrameResult {
 export const framesOf = (webContents: WebContents): WebFrameMain[] =>
     webContents.mainFrame.framesInSubtree
 
-const runInFrame = async (
-    frame: WebFrameMain,
-    args: Record<string, unknown>,
-): Promise<FrameResult> => {
+const runInFrame = async (frame: WebFrameMain, args: FrameArgs): Promise<FrameResult> => {
     try {
-        const value = await frame.executeJavaScript(`${FIND_IMPL}(${JSON.stringify(args)})`, false)
+        const value = await frame.executeJavaScript(
+            `(${findInFrame.toString()})(${JSON.stringify(args)})`,
+            false,
+        )
         if (typeof value !== "object" || value === null) return { total: 0, error: null }
         const result = value as { total?: unknown; error?: unknown }
         return {
@@ -199,7 +220,7 @@ const EMPTY_STATUS: FindStatus = { total: 0, activeIndex: -1, error: null }
 /** Run the page script over every frame, summing totals (a dead frame counts as zero). */
 const runInAllFrames = async (
     webContents: WebContents,
-    args: Record<string, unknown>,
+    args: FrameArgs,
 ): Promise<FrameResult[]> => {
     if (webContents.isDestroyed()) return []
     return Promise.all(framesOf(webContents).map((frame) => runInFrame(frame, args)))
@@ -219,7 +240,7 @@ export const runFindSearch = async (
         await runFindClear(webContents)
         return { total: 0, activeIndex: -1, error: compiled.error }
     }
-    const args = {
+    const args: FrameArgs = {
         op: "search",
         query: find.query,
         caseSensitive: find.caseSensitive,
