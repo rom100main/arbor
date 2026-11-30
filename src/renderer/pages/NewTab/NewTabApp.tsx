@@ -2,12 +2,11 @@ import { For, Show, createSignal, onCleanup } from "solid-js"
 
 import { NEW_TAB_FAVORITES_FOLDER_ID } from "../../../shared/constants"
 import type { FavoriteNode } from "../../../shared/protocol"
-import { chromeInsets, SETTINGS_URL } from "../../../shared/settings"
+import { chromeInsets } from "../../../shared/settings"
 import { Favicon } from "../../common/Favicon/Favicon"
 import { Icon } from "../../common/Icon/Icon"
 import { initFavorites, useFavorites } from "../../common/store/favorites"
 import { useSettings } from "../../common/store/settings"
-import { initState, useSnapshot } from "../../common/store/snapshot"
 
 import "./NewTabApp.css"
 
@@ -17,10 +16,8 @@ import "./NewTabApp.css"
  * typing shows suggestions, Enter navigates this tab to the chosen target.
  */
 export const NewTabApp = () => {
-    void initState()
     void initFavorites()
     const settings = useSettings()
-    const snapshot = useSnapshot()
     const favorites = useFavorites()
     const [value, setValue] = createSignal("")
     const [fullscreen, setFullscreen] = createSignal(false)
@@ -72,17 +69,6 @@ export const NewTabApp = () => {
             event.preventDefault()
             window.arbor.omniboxMoveSelection(event.key === "ArrowDown" ? 1 : -1)
         }
-    }
-
-    const openNewTabSettings = (): void => {
-        hidePopup()
-        const route = `${SETTINGS_URL}/newtab`
-        const existing = snapshot()?.tabs.find((tab) => tab.url.startsWith(route))
-        if (existing) {
-            void window.arbor.selectTab({ tabId: existing.id })
-            return
-        }
-        void window.arbor.createTab({ url: route })
     }
 
     // The protected "New Tab" favorites folder, flattened depth-first:
@@ -179,16 +165,6 @@ export const NewTabApp = () => {
                     </For>
                 </div>
             </Show>
-            <button
-                type="button"
-                class="newtab-edit"
-                aria-label="Customize new tab page"
-                title="Customize new tab page"
-                onClick={openNewTabSettings}
-            >
-                <Icon name="pencil" size={16} />
-                <span>Customize</span>
-            </button>
         </div>
     )
 }

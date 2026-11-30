@@ -1,5 +1,4 @@
 .newtab-page {
-    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -87,34 +86,6 @@
     }
 
     &:hover {
-        border-color: var(--color-accent);
-    }
-
-    &:focus-visible {
-        outline: var(--outline-focus);
-        outline-offset: -2px;
-    }
-}
-
-.newtab-edit {
-    position: absolute;
-    right: 16px;
-    bottom: 16px;
-    display: inline-flex;
-    gap: 6px;
-    align-items: center;
-    padding: 7px 12px;
-    font: inherit;
-    font-size: var(--font-size-body);
-    color: var(--color-text-muted);
-    cursor: pointer;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-pill);
-    box-shadow: var(--shadow-popup);
-
-    &:hover {
-        color: var(--color-accent);
         border-color: var(--color-accent);
     }
 
