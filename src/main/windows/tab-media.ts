@@ -52,6 +52,21 @@ export class TabMediaController {
         return [...this.states.values()]
     }
 
+    /** Read live audio state, so a tab that just started playing is not hibernated. */
+    audibleTabIds(): ReadonlySet<TabId> {
+        const audible = new Set<TabId>()
+        for (const [tabId, contents] of this.views) {
+            if (
+                !contents.isDestroyed() &&
+                contents.isCurrentlyAudible() &&
+                !contents.isAudioMuted()
+            ) {
+                audible.add(tabId)
+            }
+        }
+        return audible
+    }
+
     attach(tabId: TabId, contents: WebContents): void {
         this.views.set(tabId, contents)
         const refresh = (): void => void this.refresh(tabId, contents)

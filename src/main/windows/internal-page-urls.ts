@@ -16,6 +16,7 @@ const SETTINGS_DOCUMENT_PATHS = new Set([
     "/history",
     "/extensions",
     "/appearance",
+    "/performance",
     "/newtab",
 ])
 

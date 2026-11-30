@@ -26,6 +26,7 @@ import { BrowserStore } from "../state/store"
 import { stepVisibleTab } from "../state/tab-order"
 import type { TabMeta } from "../state/tabs"
 import { Updater } from "../update/updater"
+import { autoHibernate } from "./auto-hibernate"
 import { CurrentWindow } from "./current-window"
 import { makeWindowHost } from "./electron-host"
 import { runFindClear } from "./find-in-page"
@@ -468,6 +469,11 @@ export class WindowManager extends Context.Service<WindowManager, WindowManagerS
                 yield* Effect.forkScoped(broadcastDownloads)
                 yield* Effect.forkScoped(broadcastHistory)
                 yield* Effect.forkScoped(broadcastFavorites)
+                yield* autoHibernate(media).pipe(
+                    Effect.provideService(BrowserStore, store),
+                    Effect.provideService(SettingsStore, settings),
+                    Effect.forkScoped,
+                )
                 // A link opened with Arbor, or a plain relaunch: open every link, then come forward.
                 yield* host.relaunches.pipe(
                     Stream.runForEach((urls) =>
