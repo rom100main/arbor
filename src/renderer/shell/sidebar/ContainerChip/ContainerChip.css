@@ -13,11 +13,8 @@
     border-radius: var(--radius-lg);
     transition:
         background-color var(--motion),
-        transform var(--motion);
-
-    &:hover {
-        transform: scale(1.07);
-    }
+        transform var(--motion),
+        scale 220ms cubic-bezier(0.2, 1.5, 0.4, 1);
 
     &.active {
         border-color: transparent;
