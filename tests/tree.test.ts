@@ -7,6 +7,7 @@ import { initialState } from "../src/main/state/state"
 import {
     createChildTab,
     createTab,
+    hibernateInactiveTabs,
     hibernateTab,
     selectTab,
     setCollapsed,
@@ -480,6 +481,28 @@ describe("hibernate", () => {
         expect(hibernated.tabs.get(d)!.hibernated).toBe(true)
         expect(hibernated.tabs.get(a)!.hibernated).toBe(false)
         expect(hibernated.tabs.get(c)!.hibernated).toBe(false)
+    })
+
+    it("automatically hibernates only stale inactive tabs, even within an active branch", () => {
+        let state = ok(createContainer(initialState(), newContainer({ now: 0 })))
+        const parent = state.containers[0].activeTabId!
+        const child = nextTabId()
+        state = ok(createChildTab(state, parent, newChild({ id: child, now: 0 })))
+        const recent = nextTabId()
+        state = ok(
+            createChildTab(state, parent, newChild({ id: recent, now: 100, background: true })),
+        )
+        state = ok(createContainer(state, newContainer({ now: 0 })))
+        const otherContainerTab = state.containers[1].activeTabId!
+        state = ok(selectTab(state, child, 0))
+
+        const result = hibernateInactiveTabs(state, 1000, 1000, new Set())
+        expect(result.tabs.get(parent)!.hibernated).toBe(true)
+        expect(result.tabs.get(child)!.hibernated).toBe(false)
+        expect(result.tabs.get(recent)!.hibernated).toBe(false)
+        expect(result.tabs.get(otherContainerTab)!.hibernated).toBe(true)
+        expect(result.containers[0].activeTabId).toBe(child)
+        expect(hibernateInactiveTabs(result, 1000, 1000, new Set())).toBe(result)
     })
 
     it("hibernating the active tab activates the first loaded tab", () => {

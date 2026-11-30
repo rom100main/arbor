@@ -88,6 +88,7 @@ describe("isAssetRequest", () => {
         expect(isAssetRequest("/search")).toBe(false)
         expect(isAssetRequest("/downloads")).toBe(false)
         expect(isAssetRequest("/appearance")).toBe(false)
+        expect(isAssetRequest("/performance")).toBe(false)
     })
 
     it("treats an extensionless dev-server module as an asset, not a document", () => {

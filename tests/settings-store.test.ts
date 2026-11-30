@@ -30,6 +30,7 @@ describe("fromPersistedSettings", () => {
             pinnedExtensionIds: ["a", "a", "", 3],
             sidebarVisibility: "folded",
             tabScrollIndicator: "everywhere",
+            autoHibernation: "invalid",
             urlBarVisibility: 1,
         })
         expect(restored).not.toBeNull()
@@ -38,6 +39,7 @@ describe("fromPersistedSettings", () => {
         expect(restored!.pinnedExtensionIds).toEqual(["a"])
         expect(restored!.sidebarVisibility).toBe(DEFAULT_SETTINGS.sidebarVisibility)
         expect(restored!.tabScrollIndicator).toBe("active")
+        expect(restored!.autoHibernation).toBe("normal")
         expect(restored!.urlBarVisibility).toBe(DEFAULT_SETTINGS.urlBarVisibility)
     })
 
@@ -64,6 +66,7 @@ describe("fromPersistedSettings", () => {
         expect(fromPersistedSettings(payload)).toEqual({
             ...payload,
             tabScrollIndicator: DEFAULT_SETTINGS.tabScrollIndicator,
+            autoHibernation: DEFAULT_SETTINGS.autoHibernation,
             downloadAskWhereToSave: true,
             historyEnabled: DEFAULT_SETTINGS.historyEnabled,
             historyRetention: DEFAULT_SETTINGS.historyRetention,
@@ -78,6 +81,24 @@ describe("fromPersistedSettings", () => {
 })
 
 describe("settings store", () => {
+    it("persists automatic hibernation and rejects invalid modes", () =>
+        runTest(
+            Effect.gen(function* () {
+                const first = yield* open()
+                expect((yield* first.store.get).autoHibernation).toBe("normal")
+                yield* first.store.set({ autoHibernation: "aggressive" })
+                yield* Scope.close(first.scope, Exit.void)
+                const second = yield* open()
+                expect((yield* second.store.get).autoHibernation).toBe("aggressive")
+                expect(
+                    yield* Effect.flip(second.store.set({ autoHibernation: "other" })),
+                ).toBeInstanceOf(SettingsRejected)
+                yield* second.store.set({ autoHibernation: "never" })
+                yield* Scope.close(second.scope, Exit.void)
+                expect((yield* (yield* open()).store.get).autoHibernation).toBe("never")
+            }),
+        ))
+
     it("persists the tab scroll indicator setting and rejects unknown modes", () =>
         runTest(
             Effect.gen(function* () {
@@ -113,6 +134,7 @@ describe("settings store", () => {
                     pinnedExtensionIds: [],
                     sidebarVisibility: DEFAULT_SETTINGS.sidebarVisibility,
                     tabScrollIndicator: DEFAULT_SETTINGS.tabScrollIndicator,
+                    autoHibernation: DEFAULT_SETTINGS.autoHibernation,
                     urlBarVisibility: DEFAULT_SETTINGS.urlBarVisibility,
                     downloadAskWhereToSave: DEFAULT_SETTINGS.downloadAskWhereToSave,
                     historyEnabled: DEFAULT_SETTINGS.historyEnabled,
