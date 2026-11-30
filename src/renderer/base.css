@@ -11,8 +11,9 @@
     --line-height-body: 1.5;
     --line-height-tight: 1.2;
     --color-bg: oklch(100% 0 0deg);
-    --color-sidebar-bg: oklch(97.2% 0.002 250deg);
-    --color-toolbar-bg: oklch(97.2% 0.002 250deg);
+    --color-sidebar-bg: var(--color-chrome-bg);
+    --color-toolbar-bg: var(--color-chrome-bg);
+    --color-subtle-surface: oklch(97.2% 0.002 250deg);
     --color-surface: oklch(100% 0 0deg);
     --color-border: oklch(90.2% 0.004 250deg);
     --color-border-soft: oklch(92.5% 0.003 250deg);
@@ -61,8 +62,7 @@
     color-scheme: dark;
 
     --color-bg: oklch(18.5% 0.006 258deg);
-    --color-sidebar-bg: oklch(22.2% 0.007 258deg);
-    --color-toolbar-bg: oklch(22.2% 0.007 258deg);
+    --color-subtle-surface: oklch(22.2% 0.007 258deg);
     --color-surface: oklch(25.3% 0.008 258deg);
     --color-border: oklch(33% 0.008 258deg);
     --color-border-soft: oklch(29% 0.008 258deg);

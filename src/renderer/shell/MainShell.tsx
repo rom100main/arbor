@@ -204,6 +204,7 @@ export const MainShell = () => {
                 "--toolbar-height": `${TOOLBAR_HEIGHT}px`,
                 "--titlebar-height": `${TITLEBAR_HEIGHT}px`,
                 "--toolbar-inset": `${chromeInsets(settings(), fullscreen()).bottom}px`,
+                "--frame-left": `${sidebar.open() ? SIDEBAR_WIDTH : chromeInsets(settings(), fullscreen()).left}px`,
                 "--reveal-duration": `${REVEAL_MS}ms`,
             }}
             onMouseDown={onShellMouseDown}
@@ -229,12 +230,28 @@ export const MainShell = () => {
                 onFocusChange={sidebar.setFocused}
                 onDismiss={sidebar.dismiss}
             />
+            {effective().sidebarVisibility !== "displayed" && (
+                <div
+                    aria-hidden="true"
+                    class={{
+                        "sidebar-frame": true,
+                        expanded: sidebar.open(),
+                        hidden: effective().sidebarVisibility === "hidden",
+                        stowed: effective().sidebarVisibility === "hidden" && !sidebar.open(),
+                    }}
+                />
+            )}
+            {effective().urlBarVisibility === "hidden" && (
+                <div
+                    aria-hidden="true"
+                    class={{ "toolbar-frame": true, stowed: !toolbar.open() }}
+                />
+            )}
             <section
                 aria-label="URL bar"
                 class={{
                     toolbar: true,
                     stowed: effective().urlBarVisibility === "hidden" && !toolbar.open(),
-                    floating: effective().urlBarVisibility === "hidden" && toolbar.open(),
                 }}
                 onFocusIn={onToolbarFocusIn}
                 onFocusOut={onToolbarFocusOut}

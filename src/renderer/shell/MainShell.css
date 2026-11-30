@@ -20,17 +20,51 @@
     height: var(--toolbar-height);
     padding: 0 12px;
     background: var(--color-toolbar-bg);
-    border-top: 1px solid var(--color-border);
-    transition:
-        transform var(--reveal-duration) var(--reveal-easing),
-        box-shadow var(--reveal-duration) var(--reveal-easing);
+    transition: transform var(--reveal-duration) var(--reveal-easing);
 
     &.stowed {
         transform: translateY(100%);
     }
+}
 
-    &.floating {
-        box-shadow: var(--shadow-float);
+.toolbar-frame {
+    position: absolute;
+    right: 5px;
+    bottom: calc(var(--toolbar-height) - 5px);
+    left: var(--frame-left);
+    z-index: 2;
+    height: 17px;
+    pointer-events: none;
+    background: linear-gradient(to bottom, transparent 12px, var(--color-toolbar-bg) 12px);
+    transition:
+        transform var(--reveal-duration) var(--reveal-easing),
+        left var(--reveal-duration) var(--reveal-easing);
+
+    &.stowed {
+        transform: translateY(calc(var(--toolbar-height) + 17px));
+    }
+
+    &::before,
+    &::after {
+        position: absolute;
+        top: 0;
+        width: 12px;
+        height: 12px;
+        content: "";
+    }
+
+    &::before {
+        left: 0;
+        background: radial-gradient(
+            circle at 12px 0,
+            transparent 12px,
+            var(--color-toolbar-bg) 12px
+        );
+    }
+
+    &::after {
+        right: 0;
+        background: radial-gradient(circle at 0 0, transparent 12px, var(--color-toolbar-bg) 12px);
     }
 }
 

@@ -99,7 +99,6 @@ export const Sidebar = (props: {
                 sidebar: true,
                 collapsed: collapsed(),
                 stowed: props.visibility === "hidden" && !props.open,
-                floating: props.visibility !== "displayed" && props.open,
             }}
             onWheel={onSwipeWheel}
             onFocusIn={onFocusIn}

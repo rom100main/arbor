@@ -7,18 +7,72 @@
     width: var(--sidebar-width);
     overflow: hidden;
     background: var(--color-sidebar-bg);
-    border-right: 1px solid var(--color-border-soft);
     transition:
         width var(--reveal-duration) var(--reveal-easing),
-        transform var(--reveal-duration) var(--reveal-easing),
-        box-shadow var(--reveal-duration) var(--reveal-easing);
+        transform var(--reveal-duration) var(--reveal-easing);
 
     &.stowed {
         transform: translateX(-100%);
     }
+}
 
-    &.floating {
-        box-shadow: var(--shadow-float);
+/* A visual mask follows the expanding sidebar, the native page keeps its bounds. */
+.sidebar-frame {
+    position: absolute;
+    top: 5px;
+    bottom: max(var(--toolbar-inset), 5px);
+    left: 0;
+    z-index: 1;
+    width: calc(var(--sidebar-compact-width) + 12px);
+    pointer-events: none;
+    background: linear-gradient(
+        to right,
+        transparent calc(100% - 17px),
+        var(--color-sidebar-bg) calc(100% - 17px),
+        var(--color-sidebar-bg) calc(100% - 12px),
+        transparent calc(100% - 12px)
+    );
+    transition:
+        width var(--reveal-duration) var(--reveal-easing),
+        transform var(--reveal-duration) var(--reveal-easing);
+
+    &.hidden {
+        width: calc(var(--sidebar-width) + 12px);
+    }
+
+    &.stowed {
+        transform: translateX(calc(-1 * (var(--sidebar-width) + 12px)));
+    }
+
+    &.expanded {
+        width: calc(var(--sidebar-width) + 12px);
+    }
+
+    &::before,
+    &::after {
+        position: absolute;
+        right: 0;
+        width: 17px;
+        height: 12px;
+        content: "";
+    }
+
+    &::before {
+        top: 0;
+        background: radial-gradient(
+            circle at 17px 12px,
+            transparent 12px,
+            var(--color-sidebar-bg) 12px
+        );
+    }
+
+    &::after {
+        bottom: 0;
+        background: radial-gradient(
+            circle at 17px 0,
+            transparent 12px,
+            var(--color-sidebar-bg) 12px
+        );
     }
 }
 
@@ -27,6 +81,10 @@
     flex-direction: column;
     width: var(--sidebar-width);
     height: 100%;
+}
+
+.sidebar .tree-row:hover:not(.active, .drop-child) {
+    background-color: color-mix(in oklch, var(--color-sidebar-bg), var(--color-text) 10%);
 }
 
 .sidebar-header {

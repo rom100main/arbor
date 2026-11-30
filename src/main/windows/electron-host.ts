@@ -11,6 +11,7 @@ import {
     type Session,
 } from "electron"
 
+import { CHROME_COLORS } from "../../shared/chrome-colors"
 import { containerPartition } from "../../shared/constants"
 import type { ContainerId } from "../../shared/protocol"
 import { TITLEBAR_HEIGHT, type Settings } from "../../shared/settings"
@@ -39,7 +40,7 @@ import { createShell } from "./shell-view"
 const windowBackground = (settings: Settings): string => {
     const dark =
         settings.theme === "system" ? nativeTheme.shouldUseDarkColors : settings.theme === "dark"
-    return dark ? "#111315" : "#ffffff"
+    return CHROME_COLORS[dark ? "dark" : "light"]
 }
 
 /** Each Container gets their own session, so cookies, storage and extensions stay apart. */
@@ -154,13 +155,17 @@ export const makeWindowHost: Effect.Effect<
             if (win.isDestroyed()) return
             const { width, height } = win.getContentBounds()
             const insets = shell.insets()
+            const frame = fullscreen ? 0 : 5
+            const leftFrame = insets.left > 0 ? 0 : frame
+            const bottomFrame = insets.bottom > 0 ? 0 : frame
             for (const view of views.values()) {
                 if (!win.contentView.children.includes(view)) continue
+                view.setBorderRadius(fullscreen ? 0 : 12)
                 view.setBounds({
-                    x: insets.left,
-                    y: 0,
-                    width: Math.max(0, width - insets.left),
-                    height: Math.max(0, height - insets.bottom),
+                    x: insets.left + leftFrame,
+                    y: frame,
+                    width: Math.max(0, width - insets.left - leftFrame - frame),
+                    height: Math.max(0, height - insets.bottom - frame - bottomFrame),
                 })
             }
         }
@@ -177,11 +182,19 @@ export const makeWindowHost: Effect.Effect<
         }
         win.on("enter-full-screen", () => onFullscreen(true))
         win.on("leave-full-screen", () => onFullscreen(false))
+        const updateBackground = (): void => {
+            if (!win.isDestroyed()) win.setBackgroundColor(windowBackground(settings))
+        }
+        nativeTheme.on("updated", updateBackground)
+        yield* Effect.addFinalizer(() =>
+            Effect.sync(() => nativeTheme.off("updated", updateBackground)),
+        )
         // Showing or hiding a bar changes how much of the window the page gets.
         yield* settingsStore.changes.pipe(
             Stream.runForEach((next) =>
                 Effect.sync(() => {
                     settings = next
+                    updateBackground()
                     layoutViews()
                 }),
             ),

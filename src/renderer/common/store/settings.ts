@@ -1,5 +1,6 @@
 import { createSignal } from "solid-js"
 
+import { CHROME_COLORS } from "../../../shared/chrome-colors"
 import { DEFAULT_SETTINGS, type Settings } from "../../../shared/settings"
 import { createInit } from "./init-store"
 
@@ -10,8 +11,9 @@ export const useSettings = () => settings
 const darkQuery = window.matchMedia("(prefers-color-scheme: dark)")
 
 const applyTheme = (theme: Settings["theme"]): void => {
-    document.documentElement.dataset.theme =
-        theme === "system" ? (darkQuery.matches ? "dark" : "light") : theme
+    const resolved = theme === "system" ? (darkQuery.matches ? "dark" : "light") : theme
+    document.documentElement.dataset.theme = resolved
+    document.documentElement.style.setProperty("--color-chrome-bg", CHROME_COLORS[resolved])
 }
 
 // Paint before settings arrive, so a dark system never flashes light.
