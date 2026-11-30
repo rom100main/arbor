@@ -1,6 +1,7 @@
 import { For, Match, Show, Switch, createEffect, createMemo, createSignal, untrack } from "solid-js"
 
 import {
+    AUTO_HIBERNATION_MODES,
     HISTORY_RETENTIONS,
     HISTORY_URL,
     NEW_TAB_BACKGROUND_KINDS,
@@ -10,6 +11,7 @@ import {
     THEMES,
     URL_BAR_VISIBILITIES,
     type HistoryRetention,
+    type AutoHibernationMode,
     type NewTabBackgroundKind,
     type SidebarVisibility,
     type TabScrollIndicator,
@@ -33,6 +35,7 @@ const NAV: { route: SettingsRoute; label: string; icon: IconName }[] = [
     { route: "adblocking", label: "Ad blocking", icon: "shield" },
     { route: "extensions", label: "Extensions", icon: "puzzle" },
     { route: "appearance", label: "Appearance", icon: "settings" },
+    { route: "performance", label: "Performance", icon: "bolt" },
 ]
 
 /** The store Arbor's extensions install from (kept in sync with the main process's WEBSTORE_ORIGIN). */
@@ -73,6 +76,24 @@ const TAB_SCROLL_ICONS: Record<TabScrollIndicator, IconName> = {
     off: "progress-x",
     active: "browser",
     all: "stack-2",
+}
+
+const AUTO_HIBERNATION_LABELS: Record<AutoHibernationMode, string> = {
+    aggressive: "Aggressive",
+    normal: "Normal",
+    never: "Never",
+}
+
+const AUTO_HIBERNATION_DESCRIPTIONS: Record<AutoHibernationMode, string> = {
+    aggressive: "30 minutes",
+    normal: "1 hour",
+    never: "Disabled",
+}
+
+const AUTO_HIBERNATION_ICONS: Record<AutoHibernationMode, IconName> = {
+    aggressive: "moon",
+    normal: "clock",
+    never: "x",
 }
 
 const URL_BAR_LABELS: Record<UrlBarVisibility, string> = {
@@ -208,6 +229,9 @@ export const SettingsApp = () => {
                     <Match when={route() === "appearance"}>
                         <AppearanceSection />
                     </Match>
+                    <Match when={route() === "performance"}>
+                        <PerformanceSection />
+                    </Match>
                 </Switch>
             </main>
         </div>
@@ -318,6 +342,7 @@ const OptionCards = <T extends string>(props: {
     label: string
     options: readonly T[]
     labels: Record<T, string>
+    descriptions?: Record<T, string>
     icons: Record<T, IconName>
     value: T
     onChange: (value: T) => void
@@ -346,6 +371,11 @@ const OptionCards = <T extends string>(props: {
                     />
                     <Icon name={props.icons[option]} size={16} />
                     <span>{props.labels[option]}</span>
+                    <Show when={props.descriptions?.[option]}>
+                        {(description) => (
+                            <span class="settings-option-description">{description()}</span>
+                        )}
+                    </Show>
                 </label>
             )}
         </For>
@@ -607,6 +637,34 @@ const ExtensionsSection = () => (
         </div>
     </section>
 )
+
+const PerformanceSection = () => {
+    const settings = useSettings()
+    return (
+        <section>
+            <h1>Performance</h1>
+            <div class="settings-group">
+                <h2>Automatically hibernate tabs</h2>
+                <OptionCards
+                    name="auto-hibernation"
+                    label="Automatically hibernate tabs"
+                    options={AUTO_HIBERNATION_MODES}
+                    labels={AUTO_HIBERNATION_LABELS}
+                    descriptions={AUTO_HIBERNATION_DESCRIPTIONS}
+                    icons={AUTO_HIBERNATION_ICONS}
+                    value={settings().autoHibernation}
+                    onChange={(autoHibernation) =>
+                        void window.arbor.setSettings({ autoHibernation })
+                    }
+                />
+                <p class="settings-hint">
+                    Hibernate inactive tabs. The current tab and other tabs playing unmuted audio
+                    stays awake.
+                </p>
+            </div>
+        </section>
+    )
+}
 
 const AppearanceSection = () => {
     const settings = useSettings()

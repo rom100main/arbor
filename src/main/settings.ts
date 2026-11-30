@@ -25,6 +25,10 @@ const PersistedSettings = Schema.Struct({
         Settings.fields.tabScrollIndicator,
         () => DEFAULT_SETTINGS.tabScrollIndicator,
     ),
+    autoHibernation: orDefault(
+        Settings.fields.autoHibernation,
+        () => DEFAULT_SETTINGS.autoHibernation,
+    ),
     urlBarVisibility: orDefault(
         Settings.fields.urlBarVisibility,
         () => DEFAULT_SETTINGS.urlBarVisibility,
@@ -93,6 +97,7 @@ export const fromPersistedSettings = (data: unknown): Settings | null => {
         pinnedExtensionIds: cleanPinned(parsed.pinnedExtensionIds),
         sidebarVisibility: parsed.sidebarVisibility,
         tabScrollIndicator: parsed.tabScrollIndicator,
+        autoHibernation: parsed.autoHibernation,
         urlBarVisibility: parsed.urlBarVisibility,
         downloadAskWhereToSave: parsed.downloadAskWhereToSave,
         historyEnabled: parsed.historyEnabled,

@@ -3,6 +3,7 @@
 import { Schema, SchemaGetter, Struct } from "effect"
 
 import {
+    AUTO_HIBERNATION_MODES,
     HISTORY_RETENTIONS,
     isNewTabImageDataUrl,
     NEW_TAB_BACKGROUND_KINDS,
@@ -17,6 +18,7 @@ import {
 export const Theme = Schema.Literals(THEMES)
 export const SidebarVisibility = Schema.Literals(SIDEBAR_VISIBILITIES)
 export const TabScrollIndicator = Schema.Literals(TAB_SCROLL_INDICATORS)
+export const AutoHibernationMode = Schema.Literals(AUTO_HIBERNATION_MODES)
 export const UrlBarVisibility = Schema.Literals(URL_BAR_VISIBILITIES)
 
 export const SearchTemplate = Schema.String.pipe(
@@ -69,6 +71,7 @@ export const Settings = Schema.Struct({
     pinnedExtensionIds: Schema.Array(Schema.NonEmptyString),
     sidebarVisibility: SidebarVisibility,
     tabScrollIndicator: TabScrollIndicator,
+    autoHibernation: AutoHibernationMode,
     urlBarVisibility: UrlBarVisibility,
     downloadAskWhereToSave: Schema.Boolean,
     historyEnabled: Schema.Boolean,

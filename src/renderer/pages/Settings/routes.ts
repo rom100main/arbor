@@ -7,6 +7,7 @@ export type SettingsRoute =
     | "adblocking"
     | "extensions"
     | "appearance"
+    | "performance"
 
 const SETTINGS_ROUTES: Record<string, SettingsRoute> = {
     "/general": "general",
@@ -17,6 +18,7 @@ const SETTINGS_ROUTES: Record<string, SettingsRoute> = {
     "/adblocking": "adblocking",
     "/extensions": "extensions",
     "/appearance": "appearance",
+    "/performance": "performance",
 }
 
 export const settingsRoute = (url: string): SettingsRoute => {

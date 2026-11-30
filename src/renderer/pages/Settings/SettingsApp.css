@@ -332,6 +332,11 @@
     padding: 14px 0;
 }
 
+.settings-option-description {
+    margin-top: -4px;
+    font-size: var(--font-size-md);
+}
+
 /* Wider cards for labels that do not fit a 96px column. */
 .settings-wide-option {
     display: flex;
