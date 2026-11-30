@@ -178,6 +178,27 @@ export const hibernateTab = (state: DomainState, tabId: TabId) =>
         return next
     })
 
+/** Hibernate inactive tabs individually, leaving the currently displayed tab awake. */
+export const hibernateInactiveTabs = (
+    state: DomainState,
+    now: number,
+    idleForMs: number,
+    audibleTabs: ReadonlySet<TabId>,
+): DomainState => {
+    const active = state.containers.find((container) => container.id === state.activeContainerId)
+    const targets = [...state.tabs.values()].filter(
+        (tab) =>
+            !tab.hibernated &&
+            tab.id !== active?.activeTabId &&
+            !audibleTabs.has(tab.id) &&
+            now - tab.lastActiveAt >= idleForMs,
+    )
+    if (targets.length === 0) return state
+    const tabs = new Map(state.tabs)
+    for (const tab of targets) tabs.set(tab.id, { ...tab, hibernated: true })
+    return withTabs(state, tabs)
+}
+
 /** Custom label overriding the page title until cleared. */
 export const renameTab = (state: DomainState, tabId: TabId, label: string | null) =>
     Result.gen(function* () {

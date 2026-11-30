@@ -19,11 +19,12 @@ import {
 } from "./containers"
 import { clearExtensionConsent, setExtensionConsent } from "./extension-state"
 import { moveTab, moveToContainer, type MoveTabOptions } from "./moves"
-import { snapshot, type DomainState } from "./state"
+import { putTab, snapshot, touch, type DomainState } from "./state"
 import {
     createChildTab,
     createTab,
     hibernateTab,
+    hibernateInactiveTabs,
     renameTab,
     selectTab,
     setCollapsed,
@@ -78,6 +79,10 @@ export interface StoreService {
         label: string | null,
     ) => Effect.Effect<void, OpError<typeof renameTab>>
     readonly hibernateTab: (tabId: TabId) => Effect.Effect<void, OpError<typeof hibernateTab>>
+    readonly hibernateInactiveTabs: (
+        idleForMs: number,
+        audibleTabs: () => ReadonlySet<TabId>,
+    ) => Effect.Effect<void>
     readonly hibernateContainer: (
         containerId: ContainerId,
     ) => Effect.Effect<void, OpError<typeof hibernateContainer>>
@@ -104,14 +109,22 @@ const make = (initial: DomainState) =>
 
         /** Atomic: a failure or a no-op leaves the ref untouched and publishes nothing. */
         const commit = <E>(op: (state: DomainState) => Result.Result<DomainState, E>) =>
-            SubscriptionRef.modifySome(ref, (state) => {
-                const result = op(state)
-                const next =
-                    Result.isSuccess(result) && result.success !== state
-                        ? Option.some(result.success)
-                        : Option.none()
-                return [result, next] as const
-            }).pipe(Effect.flatMap(Effect.fromResult), Effect.asVoid)
+            Effect.gen(function* () {
+                const now = yield* Clock.currentTimeMillis
+                yield* SubscriptionRef.modifySome(ref, (state) => {
+                    const result = op(state)
+                    if (Result.isFailure(result) || result.success === state)
+                        return [result, Option.none()] as const
+                    let next = result.success
+                    const previousId = snapshot(state).activeTabId
+                    if (previousId !== null && previousId !== snapshot(next).activeTabId) {
+                        const previous = next.tabs.get(previousId)
+                        if (previous && !previous.hibernated)
+                            next = putTab(next, touch(previous, now))
+                    }
+                    return [result, Option.some(next)] as const
+                }).pipe(Effect.flatMap(Effect.fromResult), Effect.asVoid)
+            })
 
         return BrowserStore.of({
             state: SubscriptionRef.get(ref),
@@ -167,6 +180,13 @@ const make = (initial: DomainState) =>
                 commit((state) => setCollapsed(state, tabId, collapsed)),
             renameTab: (tabId, label) => commit((state) => renameTab(state, tabId, label)),
             hibernateTab: (tabId) => commit((state) => hibernateTab(state, tabId)),
+            hibernateInactiveTabs: (idleForMs, audibleTabs) =>
+                Effect.gen(function* () {
+                    const now = yield* Clock.currentTimeMillis
+                    yield* commit((state) =>
+                        Result.succeed(hibernateInactiveTabs(state, now, idleForMs, audibleTabs())),
+                    )
+                }),
             hibernateContainer: (containerId) =>
                 commit((state) => hibernateContainer(state, containerId)),
             closeTab: Effect.fn("BrowserStore.closeTab")(function* (tabId: TabId) {
