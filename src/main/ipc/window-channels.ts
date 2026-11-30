@@ -46,6 +46,7 @@ export interface WindowContext {
     readonly history: HistoryService
     readonly favorites: FavoritesService
     readonly media: TabMediaController
+    readonly scrollPositions: ReadonlyMap<TabId, number>
     readonly handle: WindowHandle
     readonly overlays: Overlays
     readonly viewOf: (tabId: TabId) => ViewHandle | undefined
@@ -128,6 +129,10 @@ export const windowRequests = (ctx: WindowContext): RequestHandlers<never> => {
                 )
             }),
         getTabMedia: () => Effect.sync(() => ctx.media.snapshot()),
+        getTabScroll: () =>
+            Effect.sync(() =>
+                [...ctx.scrollPositions].map(([tabId, percent]) => ({ tabId, percent })),
+            ),
         getSettings: () => settings.get,
         setSettings: (patch) => settings.set(patch),
 

@@ -9,6 +9,7 @@ export const TreeRow = (props: {
     active?: boolean
     drop?: DropPosition | null
     class?: string | Record<string, boolean | undefined>
+    style?: JSX.CSSProperties
     tabbable?: boolean
     ref?: (el: HTMLDivElement | undefined) => void
     draggable?: boolean
@@ -36,7 +37,7 @@ export const TreeRow = (props: {
                 "drop-child": props.drop === "child",
                 ...extra(),
             }}
-            style={{ "--depth": props.depth }}
+            style={{ "--depth": props.depth, ...props.style }}
             tabindex={props.tabbable === undefined ? undefined : props.tabbable ? 0 : -1}
             ref={props.ref}
             draggable={props.draggable ? "true" : undefined}

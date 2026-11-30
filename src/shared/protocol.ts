@@ -52,6 +52,15 @@ export type TabMedia = typeof TabMedia.Type
 export const TabMediaSnapshot = Schema.Array(TabMedia)
 export type TabMediaSnapshot = typeof TabMediaSnapshot.Type
 
+/** Live scroll position of a tab's page, as a percentage from 0 to 100. */
+export const TabScroll = Schema.Struct({
+    tabId: TabId,
+    percent: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 100 })),
+})
+export type TabScroll = typeof TabScroll.Type
+export const TabScrollSnapshot = Schema.Array(TabScroll)
+export type TabScrollSnapshot = typeof TabScrollSnapshot.Type
+
 export const ClosedSubtree = Schema.Struct({
     /** Removed tab followed by its descendants, parents before children. */
     nodes: Schema.Array(TabNode),

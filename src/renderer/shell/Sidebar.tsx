@@ -6,6 +6,7 @@ import { Icon } from "../common/Icon/Icon"
 import { requestOmniboxFocus, useTabTreeFocus } from "../common/store/focus"
 import { useContainerTabs, useSnapshot, useTreeMeta, type TreeMeta } from "../common/store/snapshot"
 import { initTabMedia } from "../common/store/tab-media"
+import { initTabScroll } from "../common/store/tab-scroll"
 import { ContainerChip } from "./sidebar/ContainerChip/ContainerChip"
 import { childRow, neighborRow, parentRow } from "./sidebar/navigation"
 import { createSwipeTracker } from "./sidebar/swipe"
@@ -20,6 +21,7 @@ export const Sidebar = (props: {
     onDismiss: () => void
 }) => {
     void initTabMedia()
+    void initTabScroll()
     const snapshot = useSnapshot()
     const treeMeta = useTreeMeta()
     const containerIds = createMemo(() => snapshot()?.containers.map((c) => c.id) ?? [])

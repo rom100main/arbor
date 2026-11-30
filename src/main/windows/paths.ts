@@ -6,6 +6,7 @@ import type { BrowserWindow, WebContents } from "electron"
 const here = path.dirname(fileURLToPath(import.meta.url))
 
 export const preloadPath = path.join(here, "../preload/index.cjs")
+export const scrollPreloadPath = path.join(here, "../scroll-preload/scroll.cjs")
 export const extensionShimPath = path.join(here, "../preload/extension-shim.cjs")
 export const extensionStorageShimPath = path.join(here, "../preload/extension-storage-shim.cjs")
 

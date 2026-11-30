@@ -8,6 +8,7 @@
 import { Context, Effect, FiberSet, Layer, Semaphore, Stream } from "effect"
 
 import { UnknownTab } from "../../shared/errors"
+import { TAB_EVENTS } from "../../shared/ipc/channels"
 import type { TabId, TabNode } from "../../shared/protocol"
 import { isNewTabUrl } from "../../shared/settings"
 import { Downloads } from "../downloads/downloads"
@@ -99,6 +100,13 @@ export class WindowManager extends Context.Service<WindowManager, WindowManagerS
                 const { overlays } = handle
 
                 const views = new Map<TabId, ViewHandle>()
+                const scrollPositions = new Map<TabId, number>()
+                const setScroll = (tabId: TabId, percent: number): void => {
+                    if ((scrollPositions.get(tabId) ?? 0) === percent) return
+                    if (percent === 0) scrollPositions.delete(tabId)
+                    else scrollPositions.set(tabId, percent)
+                    background(pushes.push("tabScroll", { tabId, percent }))
+                }
                 const media = new TabMediaController((state) =>
                     background(pushes.push("tabMedia", state)),
                 )
@@ -126,6 +134,19 @@ export class WindowManager extends Context.Service<WindowManager, WindowManagerS
                         if (existing) return existing
                         const view = yield* handle.createView(tab.id, sessionKeyFor(tab))
                         views.set(tab.id, view)
+                        view.webContents.on("ipc-message", (event, channel, value: unknown) => {
+                            if (
+                                channel !== TAB_EVENTS.scroll ||
+                                event.senderFrame !== view.webContents.mainFrame ||
+                                views.get(tab.id) !== view ||
+                                typeof value !== "number" ||
+                                !Number.isInteger(value) ||
+                                value < 0 ||
+                                value > 100
+                            )
+                                return
+                            setScroll(tab.id, value)
+                        })
                         media.attach(tab.id, view.webContents)
                         yield* loadInBackground(view, tab.url)
                         return view
@@ -149,6 +170,7 @@ export class WindowManager extends Context.Service<WindowManager, WindowManagerS
                             )
                                 continue
                             views.delete(tabId)
+                            setScroll(tabId, 0)
                             media.remove(tabId)
                             if (shown === tabId) shown = null
                             yield* handle.close(view)
@@ -413,6 +435,7 @@ export class WindowManager extends Context.Service<WindowManager, WindowManagerS
                     history,
                     favorites,
                     media,
+                    scrollPositions,
                     handle,
                     overlays,
                     viewOf: (tabId) => views.get(tabId),

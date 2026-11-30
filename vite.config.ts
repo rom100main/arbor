@@ -1,5 +1,5 @@
 import solid from "@solidjs/vite-plugin"
-import electron from "vite-plugin-electron/simple"
+import electron, { type PreloadSimpleOptions } from "vite-plugin-electron/simple"
 import type { Plugin } from "vite-plus"
 import { defineConfig } from "vite-plus"
 
@@ -57,6 +57,12 @@ const webStoreWorkerScope: Plugin = {
     },
 }
 
+// A preload can finish the initial build last, so it must start Electron without --no-sandbox too.
+const preloadStart: NonNullable<PreloadSimpleOptions["onstart"]> = ({ startup, reload }) => {
+    if (process.electronApp) reload()
+    else void startup(["."])
+}
+
 export default defineConfig({
     base: "./",
     build: {
@@ -80,26 +86,47 @@ export default defineConfig({
                     plugins: [roundedCrxPopups, webStoreWorkerScope],
                 },
             },
-            preload: {
-                input: {
-                    index: "src/preload/index.ts",
-                    "extension-shim": "src/preload/extension/shim.ts",
-                    "extension-storage-shim": "src/preload/extension/storage-shim.ts",
-                },
-                vite: {
-                    build: {
-                        outDir: "dist/electron/preload",
-                        emptyOutDir: true,
-                        rollupOptions: {
-                            output: {
-                                format: "cjs",
-                                entryFileNames: "[name].cjs",
-                                codeSplitting: true,
+            preload: [
+                {
+                    onstart: preloadStart,
+                    input: {
+                        index: "src/preload/index.ts",
+                        "extension-shim": "src/preload/extension/shim.ts",
+                        "extension-storage-shim": "src/preload/extension/storage-shim.ts",
+                    },
+                    vite: {
+                        build: {
+                            outDir: "dist/electron/preload",
+                            emptyOutDir: true,
+                            rollupOptions: {
+                                output: {
+                                    format: "cjs",
+                                    entryFileNames: "[name].cjs",
+                                    codeSplitting: true,
+                                },
                             },
                         },
                     },
                 },
-            },
+                // Build separately so the shared channel table is inlined into each sandboxed preload.
+                {
+                    onstart: preloadStart,
+                    input: { scroll: "src/preload/scroll.ts" },
+                    vite: {
+                        build: {
+                            outDir: "dist/electron/scroll-preload",
+                            emptyOutDir: true,
+                            rollupOptions: {
+                                output: {
+                                    format: "cjs",
+                                    entryFileNames: "[name].cjs",
+                                    codeSplitting: false,
+                                },
+                            },
+                        },
+                    },
+                },
+            ],
         }),
     ],
     fmt: {

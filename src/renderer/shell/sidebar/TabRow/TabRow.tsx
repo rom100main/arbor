@@ -17,6 +17,7 @@ import { Favicon } from "../../../common/Favicon/Favicon"
 import { Icon } from "../../../common/Icon/Icon"
 import { useSnapshot } from "../../../common/store/snapshot"
 import { useTabMedia } from "../../../common/store/tab-media"
+import { useTabScroll } from "../../../common/store/tab-scroll"
 import { TreeRow } from "../../../common/TreeRow/TreeRow"
 
 import "./TabRow.css"
@@ -31,6 +32,7 @@ export const TabRow = (props: {
 }) => {
     const snapshot = useSnapshot()
     const media = useTabMedia()
+    const scroll = useTabScroll()
     const tabMedia = () => media().find((entry) => entry.tabId === props.tab.id)
     const label = () => displayTabLabel(props.tab)
     // The last tab of the last container cannot be closed (domain guard).
@@ -48,6 +50,7 @@ export const TabRow = (props: {
         <TreeRow
             class={{ "tab-row": true, unloaded: props.tab.hibernated }}
             depth={props.tab.depth}
+            style={{ "--scroll-progress": `${scroll().get(props.tab.id) ?? 0}%` }}
             active={snapshot()?.activeTabId === props.tab.id}
             drop={drop()?.tabId === props.tab.id ? (drop()?.position ?? null) : null}
             tabbable={props.tabbable}

@@ -32,7 +32,7 @@ import {
 import { internalSession, registerInternalPages } from "./internal-pages"
 import { menuTemplate } from "./menu"
 import { createOverlays } from "./overlays"
-import { appIconPath, loadRenderer } from "./paths"
+import { appIconPath, loadRenderer, scrollPreloadPath } from "./paths"
 import { createShell } from "./shell-view"
 
 /** The window background behind the renderer, so a dark theme does not flash white before first paint. */
@@ -200,7 +200,10 @@ export const makeWindowHost: Effect.Effect<
         const createView = (tabId: ViewHandle["tabId"], sessionKey: SessionKey) =>
             Effect.gen(function* () {
                 const view = new WebContentsView({
-                    webPreferences: { session: yield* sessionFor(sessionKey) },
+                    webPreferences: {
+                        session: yield* sessionFor(sessionKey),
+                        preload: scrollPreloadPath,
+                    },
                 })
                 const { webContents } = view
                 const handle: ViewHandle = { tabId, sessionKey, webContents }

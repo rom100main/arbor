@@ -7,17 +7,22 @@ import { readdirSync, readFileSync } from "node:fs"
 import { dirname, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
-const PRELOAD_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../dist/electron/preload")
+const DIST_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../dist/electron")
+const PRELOAD_DIRS = ["preload", "scroll-preload"]
 
-const offenders = readdirSync(PRELOAD_DIR)
-    .filter((file) => file.endsWith(".cjs"))
-    .flatMap((file) => {
-        const source = readFileSync(resolve(PRELOAD_DIR, file), "utf8")
-        const required = [...source.matchAll(/\brequire\(\s*["'`]([^"'`]+)["'`]\s*\)/g)].map(
-            (match) => match[1],
-        )
-        return required.filter((name) => name !== "electron").map((name) => `${file}: ${name}`)
-    })
+const offenders = PRELOAD_DIRS.flatMap((dir) =>
+    readdirSync(resolve(DIST_DIR, dir))
+        .filter((file) => file.endsWith(".cjs"))
+        .flatMap((file) => {
+            const source = readFileSync(resolve(DIST_DIR, dir, file), "utf8")
+            const required = [...source.matchAll(/\brequire\(\s*["'`]([^"'`]+)["'`]\s*\)/g)].map(
+                (match) => match[1],
+            )
+            return required
+                .filter((name) => name !== "electron")
+                .map((name) => `${dir}/${file}: ${name}`)
+        }),
+)
 
 if (offenders.length > 0) {
     console.error(`Sandboxed preloads may only require "electron":\n${offenders.join("\n")}`)

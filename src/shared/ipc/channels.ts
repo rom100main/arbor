@@ -8,6 +8,7 @@
 export const REQUESTS = {
     getSnapshot: "arbor:get-snapshot",
     getTabMedia: "arbor:tab-media:get",
+    getTabScroll: "arbor:tab-scroll:get",
     getSettings: "arbor:settings:get",
     setSettings: "arbor:settings:set",
 
@@ -104,6 +105,7 @@ export const EVENTS = {
 export const PUSHES = {
     state: "arbor:state",
     tabMedia: "arbor:tab-media:changed",
+    tabScroll: "arbor:tab-scroll:changed",
     settings: "arbor:settings:changed",
     focusOmnibox: "arbor:focus-omnibox",
     focusTabTree: "arbor:focus-tab-tree",
@@ -125,4 +127,9 @@ export const PUSHES = {
     favorites: "arbor:favorites:changed",
     favoritesContext: "arbor:favorites:context",
     openFind: "arbor:find:open",
+} as const
+
+/** Private messages from tab preloads to the owning webContents. */
+export const TAB_EVENTS = {
+    scroll: "arbor:page:scroll",
 } as const

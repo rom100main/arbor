@@ -32,6 +32,7 @@ beforeEach(() => {
 const handlersFor = (store: StoreService): RequestHandlers<never> => ({
     getSnapshot: () => store.snapshot,
     getTabMedia: () => Effect.succeed([]),
+    getTabScroll: () => Effect.succeed([]),
     getSettings: () => Effect.succeed(DEFAULT_SETTINGS),
     setSettings: () => Effect.succeed(DEFAULT_SETTINGS),
     extensionActionInfo: ({ extensionId }) =>

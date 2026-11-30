@@ -43,6 +43,8 @@ import {
     RevealEdge,
     TabId,
     TabMediaSnapshot,
+    TabScroll,
+    TabScrollSnapshot,
     UpdateStatus,
 } from "../protocol"
 import { Settings, type SettingsPatch } from "../settings-schema"
@@ -119,6 +121,7 @@ const SettingsInput = Schema.declare((input: unknown): input is SettingsPatch =>
 export const Requests = {
     getSnapshot: request({ success: BrowserSnapshot }),
     getTabMedia: request({ success: TabMediaSnapshot }),
+    getTabScroll: request({ success: TabScrollSnapshot }),
     getSettings: request({ success: Settings }),
     setSettings: request({ payload: SettingsInput, success: Settings, error: SettingsRejected }),
 
@@ -354,6 +357,7 @@ export const Events = {
 export const Pushes = {
     state: push(BrowserSnapshot),
     tabMedia: push(TabMediaSnapshot),
+    tabScroll: push(TabScroll),
     settings: push(Settings),
     focusOmnibox: push(),
     focusTabTree: push(),
