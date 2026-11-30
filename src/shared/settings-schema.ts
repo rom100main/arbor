@@ -9,12 +9,14 @@ import {
     normalizeNewTabColor,
     normalizeSearchTemplate,
     SIDEBAR_VISIBILITIES,
+    TAB_SCROLL_INDICATORS,
     THEMES,
     URL_BAR_VISIBILITIES,
 } from "./settings"
 
 export const Theme = Schema.Literals(THEMES)
 export const SidebarVisibility = Schema.Literals(SIDEBAR_VISIBILITIES)
+export const TabScrollIndicator = Schema.Literals(TAB_SCROLL_INDICATORS)
 export const UrlBarVisibility = Schema.Literals(URL_BAR_VISIBILITIES)
 
 export const SearchTemplate = Schema.String.pipe(
@@ -66,6 +68,7 @@ export const Settings = Schema.Struct({
     theme: Theme,
     pinnedExtensionIds: Schema.Array(Schema.NonEmptyString),
     sidebarVisibility: SidebarVisibility,
+    tabScrollIndicator: TabScrollIndicator,
     urlBarVisibility: UrlBarVisibility,
     downloadAskWhereToSave: Schema.Boolean,
     historyEnabled: Schema.Boolean,

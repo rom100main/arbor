@@ -6,11 +6,13 @@ import {
     NEW_TAB_BACKGROUND_KINDS,
     SETTINGS_URL,
     SIDEBAR_VISIBILITIES,
+    TAB_SCROLL_INDICATORS,
     THEMES,
     URL_BAR_VISIBILITIES,
     type HistoryRetention,
     type NewTabBackgroundKind,
     type SidebarVisibility,
+    type TabScrollIndicator,
     type Theme,
     type UrlBarVisibility,
 } from "../../../shared/settings"
@@ -59,6 +61,18 @@ const SIDEBAR_ICONS: Record<SidebarVisibility, IconName> = {
     displayed: "layout-sidebar",
     compact: "layout-sidebar-left-collapse",
     hidden: "layout-sidebar-inactive",
+}
+
+const TAB_SCROLL_LABELS: Record<TabScrollIndicator, string> = {
+    off: "Off",
+    active: "Active tab",
+    all: "All tabs",
+}
+
+const TAB_SCROLL_ICONS: Record<TabScrollIndicator, IconName> = {
+    off: "progress-x",
+    active: "browser",
+    all: "stack-2",
 }
 
 const URL_BAR_LABELS: Record<UrlBarVisibility, string> = {
@@ -628,6 +642,21 @@ const AppearanceSection = () => {
                         void window.arbor.setSettings({ sidebarVisibility })
                     }
                 />
+            </div>
+            <div class="settings-group">
+                <h2>Tab scroll progress</h2>
+                <OptionCards
+                    name="tab-scroll-indicator"
+                    label="Tab scroll progress"
+                    options={TAB_SCROLL_INDICATORS}
+                    labels={TAB_SCROLL_LABELS}
+                    icons={TAB_SCROLL_ICONS}
+                    value={settings().tabScrollIndicator}
+                    onChange={(tabScrollIndicator) =>
+                        void window.arbor.setSettings({ tabScrollIndicator })
+                    }
+                />
+                <p class="settings-hint">Show how far you've scrolled in sidebar tabs.</p>
             </div>
             <div class="settings-group">
                 <h2>URL bar</h2>

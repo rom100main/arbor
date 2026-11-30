@@ -29,6 +29,7 @@ describe("fromPersistedSettings", () => {
             theme: "neon",
             pinnedExtensionIds: ["a", "a", "", 3],
             sidebarVisibility: "folded",
+            tabScrollIndicator: "everywhere",
             urlBarVisibility: 1,
         })
         expect(restored).not.toBeNull()
@@ -36,6 +37,7 @@ describe("fromPersistedSettings", () => {
         expect(restored!.theme).toBe("system")
         expect(restored!.pinnedExtensionIds).toEqual(["a"])
         expect(restored!.sidebarVisibility).toBe(DEFAULT_SETTINGS.sidebarVisibility)
+        expect(restored!.tabScrollIndicator).toBe("active")
         expect(restored!.urlBarVisibility).toBe(DEFAULT_SETTINGS.urlBarVisibility)
     })
 
@@ -61,6 +63,7 @@ describe("fromPersistedSettings", () => {
         }
         expect(fromPersistedSettings(payload)).toEqual({
             ...payload,
+            tabScrollIndicator: DEFAULT_SETTINGS.tabScrollIndicator,
             downloadAskWhereToSave: true,
             historyEnabled: DEFAULT_SETTINGS.historyEnabled,
             historyRetention: DEFAULT_SETTINGS.historyRetention,
@@ -75,6 +78,26 @@ describe("fromPersistedSettings", () => {
 })
 
 describe("settings store", () => {
+    it("persists the tab scroll indicator setting and rejects unknown modes", () =>
+        runTest(
+            Effect.gen(function* () {
+                const first = yield* open()
+                expect((yield* first.store.get).tabScrollIndicator).toBe("active")
+                yield* first.store.set({ tabScrollIndicator: "all" })
+                yield* Scope.close(first.scope, Exit.void)
+
+                const second = yield* open()
+                expect((yield* second.store.get).tabScrollIndicator).toBe("all")
+                expect(
+                    yield* Effect.flip(second.store.set({ tabScrollIndicator: "other" })),
+                ).toBeInstanceOf(SettingsRejected)
+                yield* second.store.set({ tabScrollIndicator: "off" })
+                expect((yield* second.store.get).tabScrollIndicator).toBe("off")
+                yield* Scope.close(second.scope, Exit.void)
+                expect((yield* (yield* open()).store.get).tabScrollIndicator).toBe("off")
+            }),
+        ))
+
     it("loads what a previous run wrote", () =>
         runTest(
             Effect.gen(function* () {
@@ -89,6 +112,7 @@ describe("settings store", () => {
                     searchTemplate: "https://kagi.com/search?q=%s",
                     pinnedExtensionIds: [],
                     sidebarVisibility: DEFAULT_SETTINGS.sidebarVisibility,
+                    tabScrollIndicator: DEFAULT_SETTINGS.tabScrollIndicator,
                     urlBarVisibility: DEFAULT_SETTINGS.urlBarVisibility,
                     downloadAskWhereToSave: DEFAULT_SETTINGS.downloadAskWhereToSave,
                     historyEnabled: DEFAULT_SETTINGS.historyEnabled,

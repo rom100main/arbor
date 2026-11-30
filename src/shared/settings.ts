@@ -8,6 +8,9 @@ export type Theme = (typeof THEMES)[number]
 export const SIDEBAR_VISIBILITIES = ["displayed", "compact", "hidden"] as const
 export type SidebarVisibility = (typeof SIDEBAR_VISIBILITIES)[number]
 
+export const TAB_SCROLL_INDICATORS = ["off", "active", "all"] as const
+export type TabScrollIndicator = (typeof TAB_SCROLL_INDICATORS)[number]
+
 export const URL_BAR_VISIBILITIES = ["displayed", "hidden"] as const
 export type UrlBarVisibility = (typeof URL_BAR_VISIBILITIES)[number]
 
@@ -115,6 +118,7 @@ export const DEFAULT_SETTINGS: Settings = {
     theme: "system",
     pinnedExtensionIds: [],
     sidebarVisibility: "compact",
+    tabScrollIndicator: "active",
     urlBarVisibility: "displayed",
     downloadAskWhereToSave: true,
     historyEnabled: true,

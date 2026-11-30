@@ -15,6 +15,7 @@ import {
 } from "../../../common/dnd"
 import { Favicon } from "../../../common/Favicon/Favicon"
 import { Icon } from "../../../common/Icon/Icon"
+import { useSettings } from "../../../common/store/settings"
 import { useSnapshot } from "../../../common/store/snapshot"
 import { useTabMedia } from "../../../common/store/tab-media"
 import { useTabScroll } from "../../../common/store/tab-scroll"
@@ -31,10 +32,18 @@ export const TabRow = (props: {
     onFocus: () => void
 }) => {
     const snapshot = useSnapshot()
+    const settings = useSettings()
     const media = useTabMedia()
     const scroll = useTabScroll()
     const tabMedia = () => media().find((entry) => entry.tabId === props.tab.id)
     const label = () => displayTabLabel(props.tab)
+    const active = () => snapshot()?.activeTabId === props.tab.id
+    const progress = () => {
+        const mode = settings().tabScrollIndicator
+        return mode === "all" || (mode === "active" && active())
+            ? (scroll().get(props.tab.id) ?? 0)
+            : 0
+    }
     // The last tab of the last container cannot be closed (domain guard).
     const closeProtected = () => {
         const snap = snapshot()
@@ -50,8 +59,8 @@ export const TabRow = (props: {
         <TreeRow
             class={{ "tab-row": true, unloaded: props.tab.hibernated }}
             depth={props.tab.depth}
-            style={{ "--scroll-progress": `${scroll().get(props.tab.id) ?? 0}%` }}
-            active={snapshot()?.activeTabId === props.tab.id}
+            style={{ "--scroll-progress": `${progress()}%` }}
+            active={active()}
             drop={drop()?.tabId === props.tab.id ? (drop()?.position ?? null) : null}
             tabbable={props.tabbable}
             ref={(el) => props.registerRow(el)}
