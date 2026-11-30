@@ -104,7 +104,7 @@
     opacity: 0;
     transition:
         opacity 120ms ease,
-        scale 220ms cubic-bezier(0.2, 1.5, 0.4, 1);
+        scale var(--press-release-duration) var(--press-release-easing);
 
     &:hover {
         color: var(--color-text);

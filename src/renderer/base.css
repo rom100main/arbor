@@ -49,6 +49,12 @@
     --h-row: 30px;
     --h-input: 28px;
     --motion: 120ms;
+    --press-scale: 0.96;
+    --hover-scale: 1.02;
+    --press-duration: 80ms;
+    --press-easing: ease-out;
+    --press-release-duration: 220ms;
+    --press-release-easing: cubic-bezier(0.2, 1.5, 0.4, 1);
     --icon-size-sm: 12px;
     --icon-size-md: 16px;
     --icon-size-lg: 18px;
@@ -92,19 +98,19 @@
 }
 
 button {
-    transition: scale 220ms cubic-bezier(0.2, 1.5, 0.4, 1);
+    transition: scale var(--press-release-duration) var(--press-release-easing);
 }
 
 @media (hover: hover) {
     button:hover:not(:disabled) {
-        scale: 1.02;
+        scale: var(--hover-scale);
     }
 }
 
 button:active:not(:disabled) {
-    scale: 0.96;
-    transition-timing-function: ease-out;
-    transition-duration: 80ms;
+    scale: var(--press-scale);
+    transition-timing-function: var(--press-easing);
+    transition-duration: var(--press-duration);
 }
 
 @media (prefers-reduced-motion: reduce) {

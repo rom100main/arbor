@@ -3,7 +3,7 @@
     margin: 1px 8px;
     transition:
         background-color var(--motion),
-        scale 220ms cubic-bezier(0.2, 1.5, 0.4, 1),
+        scale var(--press-release-duration) var(--press-release-easing),
         max-width var(--reveal-duration) var(--reveal-easing),
         padding-left var(--reveal-duration) var(--reveal-easing);
 
@@ -21,8 +21,9 @@
 }
 
 .tab-row:active:not(:has(button:active)) {
-    scale: 0.96;
-    transition-duration: var(--motion), 80ms, var(--reveal-duration), var(--reveal-duration);
+    scale: var(--press-scale);
+    transition-duration:
+        var(--motion), var(--press-duration), var(--reveal-duration), var(--reveal-duration);
 }
 
 @media (prefers-reduced-motion: reduce) {
