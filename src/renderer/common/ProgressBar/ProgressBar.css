@@ -2,7 +2,7 @@
     display: block;
     height: 3px;
     overflow: hidden;
-    background: var(--color-border-soft);
+    background: var(--color-hover);
     border-radius: var(--radius-sm);
 }
 

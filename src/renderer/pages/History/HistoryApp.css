@@ -35,7 +35,7 @@
     min-width: 0;
     padding: 8px 10px;
     color: var(--color-text-muted);
-    background: var(--color-subtle-surface);
+    background: var(--color-hover);
     border: 1px solid transparent;
     border-radius: var(--radius-md);
 
@@ -84,7 +84,7 @@
         font: inherit;
         font-size: var(--font-size-md);
         color: var(--color-text);
-        background: var(--color-subtle-surface);
+        background: var(--color-hover);
         border: 1px solid transparent;
         border-radius: var(--radius-md);
     }
@@ -130,7 +130,7 @@
     align-items: center;
     padding: 10px 12px;
     margin-top: 12px;
-    background: var(--color-subtle-surface);
+    background: var(--color-hover);
     border: 1px solid transparent;
     border-radius: var(--radius-md);
 }
@@ -278,5 +278,5 @@
 
 td .history-row-delete:hover {
     color: var(--color-text);
-    background: var(--color-close-hover);
+    background: var(--color-active);
 }

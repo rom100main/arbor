@@ -51,7 +51,7 @@
     }
 
     &.selected {
-        color: var(--color-accent-strong);
+        color: var(--color-accent);
         background: var(--color-accent-wash);
         border-color: var(--color-accent);
     }

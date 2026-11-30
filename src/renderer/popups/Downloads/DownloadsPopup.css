@@ -108,13 +108,13 @@
 
     &:hover {
         color: var(--color-text);
-        background: var(--color-close-hover);
+        background: var(--color-active);
     }
 }
 
 .download-row .download-row-action:hover {
     color: var(--color-text);
-    background: var(--color-close-hover);
+    background: var(--color-active);
 }
 
 .download-row:hover .download-row-action,

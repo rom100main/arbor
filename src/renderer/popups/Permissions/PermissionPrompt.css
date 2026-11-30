@@ -62,7 +62,7 @@
     font-size: var(--font-size-md);
     color: var(--color-text-muted);
     list-style: none;
-    background: var(--color-subtle-surface);
+    background: var(--color-hover);
     border: 1px solid transparent;
     border-radius: var(--radius-md);
 

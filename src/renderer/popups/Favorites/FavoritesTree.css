@@ -36,6 +36,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
     font-size: var(--font-size-sm);
-    color: var(--color-text-faintest);
+    color: var(--color-text-faint);
     white-space: nowrap;
 }

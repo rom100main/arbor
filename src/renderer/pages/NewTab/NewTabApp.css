@@ -46,7 +46,7 @@
     border: none;
 
     &::placeholder {
-        color: var(--color-text-faintest);
+        color: var(--color-text-faint);
     }
 }
 

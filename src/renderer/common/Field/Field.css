@@ -8,12 +8,12 @@
     color: var(--color-text);
     user-select: text;
     outline: none;
-    background: var(--color-subtle-surface);
+    background: var(--color-hover);
     border: 1px solid transparent;
     border-radius: var(--radius-md);
 
     &::placeholder {
-        color: var(--color-text-faintest);
+        color: var(--color-text-faint);
     }
 
     &:focus {
@@ -35,7 +35,7 @@
     min-width: 0;
     padding: 8px 10px;
     color: var(--color-text-muted);
-    background: var(--color-subtle-surface);
+    background: var(--color-hover);
     border: 1px solid transparent;
     border-radius: var(--radius-md);
 
@@ -70,7 +70,7 @@
         font-size: var(--font-size-md);
         color: var(--color-text);
         appearance: none;
-        background-color: var(--color-subtle-surface);
+        background-color: var(--color-hover);
         border: 1px solid transparent;
         border-radius: var(--radius-md);
     }
