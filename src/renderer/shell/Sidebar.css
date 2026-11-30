@@ -6,7 +6,7 @@
     z-index: 1;
     width: var(--sidebar-width);
     overflow: hidden;
-    background: var(--color-sidebar-bg);
+    background: var(--color-chrome-bg);
     transition:
         width var(--reveal-duration) var(--reveal-easing),
         transform var(--reveal-duration) var(--reveal-easing);
@@ -28,8 +28,8 @@
     background: linear-gradient(
         to right,
         transparent calc(100% - 17px),
-        var(--color-sidebar-bg) calc(100% - 17px),
-        var(--color-sidebar-bg) calc(100% - 12px),
+        var(--color-chrome-bg) calc(100% - 17px),
+        var(--color-chrome-bg) calc(100% - 12px),
         transparent calc(100% - 12px)
     );
     transition:
@@ -62,7 +62,7 @@
         background: radial-gradient(
             circle at 17px 12px,
             transparent 12px,
-            var(--color-sidebar-bg) 12px
+            var(--color-chrome-bg) 12px
         );
     }
 
@@ -71,7 +71,7 @@
         background: radial-gradient(
             circle at 17px 0,
             transparent 12px,
-            var(--color-sidebar-bg) 12px
+            var(--color-chrome-bg) 12px
         );
     }
 }
@@ -84,7 +84,7 @@
 }
 
 .sidebar .tree-row:hover:not(.active, .drop-child) {
-    background-color: color-mix(in oklch, var(--color-sidebar-bg), var(--color-text) 10%);
+    background-color: color-mix(in oklch, var(--color-chrome-bg), var(--color-text) 10%);
 }
 
 .sidebar-header {

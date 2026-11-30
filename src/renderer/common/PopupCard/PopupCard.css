@@ -3,7 +3,7 @@
     flex-direction: column;
     max-height: calc(100vh - 12px);
     overflow: hidden;
-    background: var(--color-sidebar-bg);
+    background: var(--color-chrome-bg);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-popup-strong);
@@ -11,7 +11,7 @@
 
 .popup-card .btn-outline:not(:hover, :disabled),
 .popup-card .btn-danger:not(:hover, :disabled) {
-    background: var(--color-sidebar-bg);
+    background: var(--color-chrome-bg);
 }
 
 .popup-header {

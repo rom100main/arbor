@@ -19,7 +19,7 @@
     align-items: center;
     height: var(--toolbar-height);
     padding: 0 12px;
-    background: var(--color-toolbar-bg);
+    background: var(--color-chrome-bg);
     transition: transform var(--reveal-duration) var(--reveal-easing);
 
     &.stowed {
@@ -35,7 +35,7 @@
     z-index: 2;
     height: 17px;
     pointer-events: none;
-    background: linear-gradient(to bottom, transparent 12px, var(--color-toolbar-bg) 12px);
+    background: linear-gradient(to bottom, transparent 12px, var(--color-chrome-bg) 12px);
     transition:
         transform var(--reveal-duration) var(--reveal-easing),
         left var(--reveal-duration) var(--reveal-easing);
@@ -58,13 +58,13 @@
         background: radial-gradient(
             circle at 12px 0,
             transparent 12px,
-            var(--color-toolbar-bg) 12px
+            var(--color-chrome-bg) 12px
         );
     }
 
     &::after {
         right: 0;
-        background: radial-gradient(circle at 0 0, transparent 12px, var(--color-toolbar-bg) 12px);
+        background: radial-gradient(circle at 0 0, transparent 12px, var(--color-chrome-bg) 12px);
     }
 }
 
@@ -80,7 +80,7 @@
     height: var(--titlebar-height);
     font-size: var(--font-size-body);
     color: var(--color-text-faint);
-    background: var(--color-toolbar-bg);
+    background: var(--color-chrome-bg);
     transition:
         transform var(--reveal-duration) var(--reveal-easing),
         box-shadow var(--reveal-duration) var(--reveal-easing);
