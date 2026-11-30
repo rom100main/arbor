@@ -81,7 +81,6 @@
     font-size: var(--font-size-body);
     color: var(--color-text-faint);
     background: var(--color-toolbar-bg);
-    border-bottom: 1px solid var(--color-border);
     transition:
         transform var(--reveal-duration) var(--reveal-easing),
         box-shadow var(--reveal-duration) var(--reveal-easing);

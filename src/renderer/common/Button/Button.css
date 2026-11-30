@@ -86,7 +86,6 @@
 .btn-primary {
     color: var(--color-accent-contrast);
     background: var(--color-accent-solid);
-    border-color: var(--color-accent-solid);
 }
 
 .btn-danger {
@@ -107,22 +106,23 @@
 
 .btn-primary:hover:not(:disabled) {
     background: color-mix(in oklch, var(--color-accent-solid) 82%, black);
-    border-color: color-mix(in oklch, var(--color-accent-solid) 82%, black);
 }
 
 .btn-danger:hover:not(:disabled) {
     color: var(--color-danger);
     background: var(--color-danger-bg);
-    border-color: var(--color-danger);
 }
 
 .btn-outline:hover:not(:disabled) {
     color: var(--color-accent);
-    border-color: var(--color-accent);
 }
 
-.btn-primary:disabled,
-.btn-danger:disabled {
+.btn-primary:disabled {
     background: transparent;
     border-color: transparent;
+}
+
+.btn-danger:disabled {
+    background: transparent;
+    border-color: var(--color-border);
 }

@@ -8,8 +8,8 @@
     color: var(--color-text);
     user-select: text;
     outline: none;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
+    background: var(--color-subtle-surface);
+    border: 1px solid transparent;
     border-radius: var(--radius-md);
 
     &::placeholder {
@@ -23,7 +23,7 @@
     }
 
     &.invalid {
-        border-color: var(--color-danger);
+        color: var(--color-danger);
     }
 }
 
@@ -35,8 +35,8 @@
     min-width: 0;
     padding: 8px 10px;
     color: var(--color-text-muted);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
+    background: var(--color-subtle-surface);
+    border: 1px solid transparent;
     border-radius: var(--radius-md);
 
     &:focus-within {
@@ -70,8 +70,8 @@
         font-size: var(--font-size-md);
         color: var(--color-text);
         appearance: none;
-        background-color: var(--color-surface);
-        border: 1px solid var(--color-border);
+        background-color: var(--color-subtle-surface);
+        border: 1px solid transparent;
         border-radius: var(--radius-md);
     }
 
