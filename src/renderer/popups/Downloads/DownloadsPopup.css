@@ -36,7 +36,7 @@
     }
 
     &[data-state="interrupted"] .download-row-icon {
-        color: var(--color-text-faint);
+        color: var(--color-text-muted);
     }
 }
 
@@ -108,13 +108,13 @@
 
     &:hover {
         color: var(--color-text);
-        background: var(--color-active);
+        background: var(--color-border);
     }
 }
 
 .download-row .download-row-action:hover {
     color: var(--color-text);
-    background: var(--color-active);
+    background: var(--color-border);
 }
 
 .download-row:hover .download-row-action,

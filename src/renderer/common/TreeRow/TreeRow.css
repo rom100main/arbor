@@ -60,7 +60,7 @@
     }
 
     &.active {
-        background: var(--color-active);
+        background: var(--color-border);
     }
 
     &:focus {
@@ -87,7 +87,7 @@
     width: 16px;
     height: 16px;
     padding: 0;
-    color: var(--color-text-faint);
+    color: var(--color-text-muted);
     cursor: pointer;
     background: transparent;
     border: none;
@@ -95,7 +95,7 @@
 
     &:hover {
         color: var(--color-text);
-        background: var(--color-active);
+        background: var(--color-border);
     }
 
     &.overlay {

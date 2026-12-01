@@ -95,7 +95,7 @@ export const SuggestionRow: Component<{
                 const tab = props.suggestion.tab
                 const color =
                     snapshot()?.containers.find((c) => c.id === tab.containerId)?.color ??
-                    "var(--color-text-faint)"
+                    "var(--color-text-muted)"
                 return (
                     <>
                         <Favicon url={tab.favicon} />

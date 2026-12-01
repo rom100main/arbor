@@ -1,6 +1,6 @@
 .rename-label {
     font-size: var(--font-size-lg);
-    color: var(--color-text-faint);
+    color: var(--color-text-muted);
 }
 
 .rename-colors {
@@ -59,7 +59,7 @@
 
 .rename-clear {
     margin-right: auto;
-    color: var(--color-text-faint);
+    color: var(--color-text-muted);
 
     &:hover {
         color: var(--color-text);

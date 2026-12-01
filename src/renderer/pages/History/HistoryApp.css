@@ -217,7 +217,7 @@
 .history-visits {
     font-size: var(--font-size-sm);
     font-variant-numeric: tabular-nums;
-    color: var(--color-text-faint);
+    color: var(--color-text-muted);
 }
 
 .history-url-link {
@@ -278,5 +278,5 @@
 
 td .history-row-delete:hover {
     color: var(--color-text);
-    background: var(--color-active);
+    background: var(--color-border);
 }

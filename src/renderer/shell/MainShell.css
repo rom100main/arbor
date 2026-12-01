@@ -79,7 +79,7 @@
     justify-content: center;
     height: var(--titlebar-height);
     font-size: var(--font-size-body);
-    color: var(--color-text-faint);
+    color: var(--color-text-muted);
     background: var(--color-chrome-bg);
     transition:
         transform var(--reveal-duration) var(--reveal-easing),

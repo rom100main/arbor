@@ -269,7 +269,7 @@ export const HistoryApp = () => {
                                         }
                                         containerColor={
                                             containerOf(entry.containerId)?.color ??
-                                            "var(--color-text-faint)"
+                                            "var(--color-text-muted)"
                                         }
                                         onToggle={(checked) => toggle(entry.id, checked)}
                                         onOpen={() =>

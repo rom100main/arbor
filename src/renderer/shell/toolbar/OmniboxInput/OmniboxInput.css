@@ -31,7 +31,7 @@
     border: none;
 
     &::placeholder {
-        color: var(--color-text-faint);
+        color: var(--color-text-muted);
         opacity: 1;
     }
 
@@ -56,13 +56,13 @@
 }
 
 .omnibox-muted {
-    color: var(--color-text-faint);
+    color: var(--color-text-muted);
 }
 
 .omnibox-icon {
     position: absolute;
     left: 9px;
     display: inline-flex;
-    color: var(--color-text-faint);
+    color: var(--color-text-muted);
     pointer-events: none;
 }

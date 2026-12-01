@@ -3,7 +3,7 @@
     height: calc(var(--omnibox-height) - 4px);
     min-height: calc(var(--omnibox-height) - 4px);
     margin-right: 2px;
-    color: var(--color-text-faint);
+    color: var(--color-text-muted);
 
     &.btn:hover:not(:disabled),
     &.btn.is-active {

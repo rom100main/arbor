@@ -12,12 +12,10 @@
     --line-height-tight: 1.2;
     --color-bg: oklch(100% 0 0deg);
     --color-surface: var(--color-bg);
-    --color-border: oklch(90.2% 0.004 250deg);
     --color-text: oklch(28% 0.012 258deg);
     --color-text-muted: oklch(49% 0.014 258deg);
-    --color-text-faint: oklch(54.5% 0.014 258deg);
-    --color-hover: oklch(94% 0.004 250deg);
-    --color-active: oklch(90% 0.006 250deg);
+    --color-hover: color-mix(in oklch, var(--color-surface), var(--color-text) 8%);
+    --color-border: color-mix(in oklch, var(--color-surface), var(--color-text) 14%);
     --color-accent: oklch(52% 0.17 258deg);
     --color-accent-wash: oklch(95% 0.035 258deg);
     --color-accent-solid: oklch(50% 0.17 258deg);
@@ -60,12 +58,8 @@
 
     --color-bg: oklch(18.5% 0.006 258deg);
     --color-surface: oklch(25.3% 0.008 258deg);
-    --color-border: oklch(33% 0.008 258deg);
     --color-text: oklch(94.5% 0.004 258deg);
     --color-text-muted: oklch(83.8% 0.012 258deg);
-    --color-text-faint: oklch(75.5% 0.012 258deg);
-    --color-hover: oklch(29% 0.009 258deg);
-    --color-active: oklch(34% 0.01 258deg);
     --color-accent: oklch(76.5% 0.12 258deg);
     --color-accent-wash: oklch(30% 0.05 258deg);
     --color-accent-solid: oklch(50% 0.15 258deg);

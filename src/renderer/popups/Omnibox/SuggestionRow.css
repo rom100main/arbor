@@ -20,7 +20,7 @@
     justify-content: center;
     width: 13px;
     height: 13px;
-    color: var(--color-text-faint);
+    color: var(--color-text-muted);
 }
 
 .suggestion-title {

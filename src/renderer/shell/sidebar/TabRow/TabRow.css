@@ -16,7 +16,7 @@
     }
 
     &.unloaded .tab-title {
-        color: var(--color-text-faint);
+        color: var(--color-text-muted);
     }
 }
 
@@ -95,7 +95,7 @@
     width: 18px;
     height: 18px;
     padding: 0;
-    color: var(--color-text-faint);
+    color: var(--color-text-muted);
     cursor: pointer;
     background: transparent;
     border: none;
@@ -110,6 +110,6 @@
 
     &:hover {
         color: var(--color-text);
-        background: var(--color-active);
+        background: var(--color-border);
     }
 }

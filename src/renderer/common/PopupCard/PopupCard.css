@@ -1,4 +1,7 @@
 .popup-card {
+    --color-hover: color-mix(in oklch, var(--color-chrome-bg), var(--color-text) 10%);
+    --color-border: color-mix(in oklch, var(--color-chrome-bg), var(--color-text) 13%);
+
     display: flex;
     flex-direction: column;
     max-height: calc(100vh - 12px);

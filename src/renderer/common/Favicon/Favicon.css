@@ -13,6 +13,6 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        color: var(--color-text-faint);
+        color: var(--color-text-muted);
     }
 }

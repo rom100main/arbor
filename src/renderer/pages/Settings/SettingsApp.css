@@ -12,6 +12,8 @@
 }
 
 .settings-nav {
+    --color-hover: color-mix(in oklch, var(--settings-sidebar-bg), var(--color-text) 10%);
+
     display: flex;
     flex: 0 0 240px;
     flex-direction: column;
@@ -208,7 +210,7 @@
     margin: 0;
     font-size: var(--font-size-md);
     line-height: 1.5;
-    color: var(--color-text-faint);
+    color: var(--color-text-muted);
 
     code {
         padding: 1px 4px;
@@ -288,7 +290,7 @@
 
 .settings-suggestions-empty {
     font-size: var(--font-size-md);
-    color: var(--color-text-faint);
+    color: var(--color-text-muted);
 }
 
 .settings-option,

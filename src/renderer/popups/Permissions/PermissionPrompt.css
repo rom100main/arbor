@@ -37,7 +37,7 @@
 
 .permission-summary {
     font-size: var(--font-size-md);
-    color: var(--color-text-faint);
+    color: var(--color-text-muted);
 }
 
 .permission-group {
@@ -48,7 +48,7 @@
 
 .permission-label {
     font-size: var(--font-size-sm);
-    color: var(--color-text-faint);
+    color: var(--color-text-muted);
 }
 
 .permission-list {
