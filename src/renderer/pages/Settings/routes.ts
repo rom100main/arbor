@@ -2,6 +2,7 @@ export type SettingsRoute =
     | "general"
     | "search"
     | "newtab"
+    | "shortcuts"
     | "downloads"
     | "history"
     | "adblocking"
@@ -13,6 +14,7 @@ const SETTINGS_ROUTES: Record<string, SettingsRoute> = {
     "/general": "general",
     "/search": "search",
     "/newtab": "newtab",
+    "/shortcuts": "shortcuts",
     "/downloads": "downloads",
     "/history": "history",
     "/adblocking": "adblocking",

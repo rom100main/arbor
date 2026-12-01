@@ -33,6 +33,7 @@ const NAV: { route: SettingsRoute; label: string; icon: IconName }[] = [
     { route: "downloads", label: "Downloads", icon: "download" },
     { route: "appearance", label: "Appearance", icon: "settings" },
     { route: "newtab", label: "New Tab", icon: "home" },
+    { route: "shortcuts", label: "Shortcuts", icon: "keyboard" },
     { route: "performance", label: "Performance", icon: "bolt" },
     { route: "adblocking", label: "Ad blocking", icon: "shield" },
     { route: "extensions", label: "Extensions", icon: "puzzle" },
@@ -211,6 +212,9 @@ export const SettingsApp = () => {
                     <Match when={route() === "newtab"}>
                         <NewTabSection />
                     </Match>
+                    <Match when={route() === "shortcuts"}>
+                        <ShortcutsSection />
+                    </Match>
                     <Match when={route() === "search"}>
                         <SearchSection />
                     </Match>
@@ -235,6 +239,105 @@ export const SettingsApp = () => {
                 </Switch>
             </main>
         </div>
+    )
+}
+
+const SHORTCUT_GROUPS = [
+    {
+        title: "Tabs and containers",
+        shortcuts: [
+            ["New tab", "Mod + T"],
+            ["New container", "Mod + Shift + A"],
+            ["Close tab", "Mod + W"],
+            ["Reopen closed tab", "Mod + Shift + T"],
+            ["Next tab", "Ctrl + Tab"],
+            ["Previous tab", "Ctrl + Shift + Tab"],
+            ["Move active tab up or down", "Mod + Shift + ↑ / ↓"],
+            ["Move active tab left or right", "Mod + Shift + ← / →"],
+            ["Switch to container 1–9", "Mod + 1–9"],
+            ["Focus tab tree", "Mod + 0"],
+        ],
+    },
+    {
+        title: "Browsing",
+        shortcuts: [
+            ["Focus address bar", "Mod + L"],
+            ["Back", "Mod + ["],
+            ["Forward", "Mod + ]"],
+            ["Reload page", "Mod + R"],
+            ["Add or edit favorite", "Mod + D"],
+            ["Find in page", "Mod + F"],
+        ],
+    },
+    {
+        title: "Tab tree",
+        description: "When the tab tree is focused",
+        shortcuts: [
+            ["Move focus between tabs", "↑ / ↓"],
+            ["Expand or focus a child tab", "→"],
+            ["Collapse or focus the parent tab", "←"],
+            ["Focus first or last tab", "Home / End"],
+            ["Expand or collapse a tab", "Space"],
+            ["Open focused tab", "Enter"],
+            ["Close focused tab", "Delete / Backspace"],
+            ["Rename focused tab", "F2"],
+            ["Leave tab tree", "Esc"],
+        ],
+    },
+    {
+        title: "Address bar and search",
+        description: "When the address bar or new-tab search is focused",
+        shortcuts: [
+            ["Select a suggestion", "↑ / ↓"],
+            ["Open selection", "Enter"],
+            ["Dismiss suggestions", "Esc"],
+        ],
+    },
+    {
+        title: "Find in page",
+        description: "When the find bar is focused",
+        shortcuts: [
+            ["Find next", "Enter / Mod + G"],
+            ["Find previous", "Shift + Enter / Mod + Shift + G"],
+            ["Focus find field", "Mod + F"],
+            ["Close find bar", "Esc"],
+        ],
+    },
+] as const
+
+const ShortcutsSection = () => {
+    const isMac = /Mac/i.test(navigator.platform)
+    const formatKeys = (keys: string): string =>
+        keys.replaceAll("Mod", isMac ? "⌘" : "Ctrl").replaceAll("Ctrl", isMac ? "⌃" : "Ctrl")
+    return (
+        <section>
+            <h1>Shortcuts</h1>
+            <p class="settings-hint shortcuts-intro">
+                Standard editing and window shortcuts are available in the application menu and vary
+                by platform.
+                {isMac && " ⌃ is the Control key, used for switching tabs on macOS."}
+            </p>
+            <For each={SHORTCUT_GROUPS}>
+                {(group) => (
+                    <div class="settings-group shortcuts-group">
+                        <h2>{group.title}</h2>
+                        {"description" in group && <p class="settings-hint">{group.description}</p>}
+                        <dl class="shortcuts-list">
+                            <For each={group.shortcuts}>
+                                {([label, keys]) => (
+                                    <div class="shortcuts-row">
+                                        <dt>{label}</dt>
+                                        <dd>
+                                            <kbd>{formatKeys(keys)}</kbd>
+                                        </dd>
+                                    </div>
+                                )}
+                            </For>
+                        </dl>
+                    </div>
+                )}
+            </For>
+        </section>
     )
 }
 

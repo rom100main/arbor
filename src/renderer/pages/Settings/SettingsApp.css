@@ -239,6 +239,46 @@
     }
 }
 
+.shortcuts-group {
+    max-width: 640px;
+}
+
+.shortcuts-intro {
+    max-width: 640px;
+    margin-bottom: 20px;
+}
+
+.shortcuts-list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+}
+
+.shortcuts-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 20px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--color-border);
+
+    dd {
+        margin: 0;
+    }
+
+    kbd {
+        display: inline-block;
+        padding: 3px 7px;
+        font: inherit;
+        font-size: var(--font-size-md);
+        color: var(--color-text-muted);
+        white-space: nowrap;
+        background: var(--color-hover);
+        border-radius: var(--radius-sm);
+    }
+}
+
 .settings-options {
     display: flex;
     gap: 8px;
