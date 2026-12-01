@@ -21,15 +21,8 @@
 }
 
 .tab-row:active:not(:has(button:active)) {
-    scale: var(--press-scale);
     transition-duration:
         var(--motion), var(--press-duration), var(--reveal-duration), var(--reveal-duration);
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .tab-row:active {
-        scale: 1;
-    }
 }
 
 .tree-row.tab-row,
