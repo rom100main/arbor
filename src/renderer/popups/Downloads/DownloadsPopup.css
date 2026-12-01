@@ -109,7 +109,7 @@
 
 .download-row .download-row-action:hover {
     color: var(--color-text);
-    background: color-mix(in oklch, var(--color-hover), var(--color-text) 10%);
+    background: color-mix(in oklch, var(--color-hover), var(--color-text) var(--color-hover-step));
 }
 
 .download-row:hover .download-row-action,

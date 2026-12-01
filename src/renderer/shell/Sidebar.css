@@ -1,6 +1,14 @@
 .sidebar {
-    --color-hover: color-mix(in oklch, var(--color-chrome-bg), var(--color-text) 10%);
-    --color-border: color-mix(in oklch, var(--color-chrome-bg), var(--color-text) 16%);
+    --color-hover: color-mix(
+        in oklch,
+        var(--color-chrome-bg),
+        var(--color-text) var(--color-hover-step)
+    );
+    --color-border: color-mix(
+        in oklch,
+        var(--color-chrome-bg),
+        var(--color-text) var(--color-border-step)
+    );
 
     position: absolute;
     top: 0;

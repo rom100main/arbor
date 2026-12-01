@@ -12,7 +12,11 @@
 }
 
 .settings-nav {
-    --color-hover: color-mix(in oklch, var(--settings-sidebar-bg), var(--color-text) 10%);
+    --color-hover: color-mix(
+        in oklch,
+        var(--settings-sidebar-bg),
+        var(--color-text) var(--color-hover-step)
+    );
 
     display: flex;
     flex: 0 0 240px;

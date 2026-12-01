@@ -26,11 +26,19 @@
 }
 
 .tree-row.tab-row.active:hover {
-    background-color: color-mix(in oklch, var(--color-border), var(--color-text) 8%);
+    background-color: color-mix(
+        in oklch,
+        var(--color-border),
+        var(--color-text) var(--color-hover-step)
+    );
 }
 
 .tab-row.active :is(.tab-close, .tab-media, .chevron):hover {
-    background: color-mix(in oklch, var(--color-border), var(--color-text) 16%);
+    background: color-mix(
+        in oklch,
+        color-mix(in oklch, var(--color-border), var(--color-text) var(--color-hover-step)),
+        var(--color-text) var(--color-hover-step)
+    );
 }
 
 .tree-row.tab-row,

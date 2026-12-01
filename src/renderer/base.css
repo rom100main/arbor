@@ -14,8 +14,18 @@
     --color-surface: var(--color-bg);
     --color-text: oklch(28% 0.012 258deg);
     --color-text-muted: oklch(49% 0.014 258deg);
-    --color-hover: color-mix(in oklch, var(--color-surface), var(--color-text) 8%);
-    --color-border: color-mix(in oklch, var(--color-surface), var(--color-text) 14%);
+    --color-hover-step: 8%;
+    --color-border-step: 16%;
+    --color-hover: color-mix(
+        in oklch,
+        var(--color-surface),
+        var(--color-text) var(--color-hover-step)
+    );
+    --color-border: color-mix(
+        in oklch,
+        var(--color-surface),
+        var(--color-text) var(--color-border-step)
+    );
     --color-accent: oklch(52% 0.17 258deg);
     --color-accent-wash: oklch(95% 0.035 258deg);
     --color-accent-solid: oklch(50% 0.17 258deg);
