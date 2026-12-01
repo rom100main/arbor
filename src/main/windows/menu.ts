@@ -48,10 +48,12 @@ export const menuTemplate = (
             submenu: [
                 item("New Tab", "CmdOrCtrl+T", { kind: "newTab" }),
                 item("New Container", "CmdOrCtrl+Shift+A", { kind: "newContainer" }),
+                item("Settings", "CmdOrCtrl+,", { kind: "openSettings" }),
                 item("Focus Address Bar", "CmdOrCtrl+L", { kind: "focusAddressBar" }),
                 item("Focus Tab Tree", "CmdOrCtrl+0", { kind: "focusTabTree" }),
                 { type: "separator" },
                 item("Close Tab", "CmdOrCtrl+W", { kind: "closeTab" }, model.canCloseTab),
+                item("Hibernate Tab", "CmdOrCtrl+Shift+H", { kind: "hibernateTab" }),
                 item(
                     "Reopen Closed Tab",
                     "CmdOrCtrl+Shift+T",
@@ -82,12 +84,18 @@ export const menuTemplate = (
         { role: "editMenu" },
         {
             label: "Favorites",
-            submenu: [item("Add or Edit Favorite", "CmdOrCtrl+D", { kind: "favoriteTab" })],
+            submenu: [
+                item("Add or Edit Favorite", "CmdOrCtrl+D", { kind: "favoriteTab" }),
+                item("Show Favorites", "CmdOrCtrl+Shift+B", { kind: "toggleFavorites" }),
+            ],
         },
         {
             label: "View",
             submenu: [
                 item("Find in Page", "CmdOrCtrl+F", { kind: "findInPage" }),
+                item("Show Downloads", "CmdOrCtrl+J", { kind: "toggleDownloads" }),
+                item("Toggle Sidebar", "CmdOrCtrl+Shift+L", { kind: "toggleSidebar" }),
+                item("Toggle URL Bar", "CmdOrCtrl+Shift+U", { kind: "toggleUrlBar" }),
                 { type: "separator" },
                 item("Reload Page", "CmdOrCtrl+R", { kind: "history", step: "reload" }),
                 { type: "separator" },
@@ -97,6 +105,22 @@ export const menuTemplate = (
         {
             label: "History",
             submenu: [
+                item("Show History", process.platform === "darwin" ? "Cmd+Y" : "Ctrl+H", {
+                    kind: "openHistory",
+                }),
+                { type: "separator" },
+                item(
+                    "Back History",
+                    "CmdOrCtrl+{",
+                    { kind: "navigationList", direction: "back" },
+                    model.canGoBack,
+                ),
+                item(
+                    "Forward History",
+                    "CmdOrCtrl+}",
+                    { kind: "navigationList", direction: "forward" },
+                    model.canGoForward,
+                ),
                 item("Back", "CmdOrCtrl+[", { kind: "history", step: "back" }, model.canGoBack),
                 item(
                     "Forward",

@@ -26,7 +26,7 @@
     border: 0;
 
     &:hover,
-    &:focus-visible {
+    &:focus {
         background: var(--color-hover);
     }
 

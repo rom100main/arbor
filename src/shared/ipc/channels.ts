@@ -111,6 +111,7 @@ export const PUSHES = {
     focusTabTree: "arbor:focus-tab-tree",
     favoriteTab: "arbor:favorite-tab",
     toolbarPopup: "arbor:toolbar:popup",
+    toolbarShortcut: "arbor:toolbar:shortcut",
     omniboxQuery: "arbor:omnibox:query",
     omniboxMoveSelection: "arbor:omnibox:popup:move-selection",
     omniboxActivateSelected: "arbor:omnibox:popup:activate-selected",

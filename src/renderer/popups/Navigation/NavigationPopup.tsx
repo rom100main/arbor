@@ -10,11 +10,31 @@ import "./NavigationPopup.css"
 export const NavigationPopup = () => {
     const [context, setContext] = createSignal<NavigationPopupContext | null>(null)
     onCleanup(window.arbor.onNavigationPopup(setContext))
-    const closeOnEscape = (event: KeyboardEvent): void => {
-        if (event.key === "Escape") window.arbor.navigationPopupClose()
+    const onKeyDown = (event: KeyboardEvent): void => {
+        if (event.key === "Escape") {
+            event.preventDefault()
+            window.arbor.navigationPopupClose()
+            return
+        }
+        if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+        const buttons = Array.from(
+            list?.querySelectorAll<HTMLButtonElement>(".navigation-popup-row") ?? [],
+        )
+        if (buttons.length === 0) return
+        event.preventDefault()
+        const current = buttons.findIndex((button) => button === document.activeElement)
+        const next =
+            current < 0
+                ? buttons.length - 1
+                : Math.max(
+                      0,
+                      Math.min(buttons.length - 1, current + (event.key === "ArrowUp" ? -1 : 1)),
+                  )
+        buttons[next]?.focus()
     }
-    window.addEventListener("keydown", closeOnEscape)
-    onCleanup(() => window.removeEventListener("keydown", closeOnEscape))
+    window.addEventListener("keydown", onKeyDown)
+    onCleanup(() => window.removeEventListener("keydown", onKeyDown))
 
     let list: HTMLDivElement | undefined
     let scrollFrame = 0
@@ -24,7 +44,8 @@ export const NavigationPopup = () => {
             if (!next) return
             cancelAnimationFrame(scrollFrame)
             scrollFrame = requestAnimationFrame(() => {
-                if (list) list.scrollTop = list.scrollHeight
+                const buttons = list?.querySelectorAll<HTMLButtonElement>(".navigation-popup-row")
+                buttons?.item(buttons.length - 1)?.focus()
             })
         },
     )

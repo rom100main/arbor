@@ -249,6 +249,7 @@ const SHORTCUT_GROUPS = [
             ["New tab", "Mod + T"],
             ["New container", "Mod + Shift + A"],
             ["Close tab", "Mod + W"],
+            ["Hibernate active tab and its children", "Mod + Shift + H"],
             ["Reopen closed tab", "Mod + Shift + T"],
             ["Next tab", "Ctrl + Tab"],
             ["Previous tab", "Ctrl + Shift + Tab"],
@@ -264,9 +265,17 @@ const SHORTCUT_GROUPS = [
             ["Focus address bar", "Mod + L"],
             ["Back", "Mod + ["],
             ["Forward", "Mod + ]"],
+            ["Open back history list", "Mod + {"],
+            ["Open forward history list", "Mod + }"],
             ["Reload page", "Mod + R"],
             ["Add or edit favorite", "Mod + D"],
             ["Find in page", "Mod + F"],
+            ["Open settings", "Mod + ,"],
+            ["Open history", "HistoryShortcut"],
+            ["Toggle downloads", "Mod + J"],
+            ["Toggle favorites", "Mod + Shift + B"],
+            ["Toggle sidebar", "Mod + Shift + L"],
+            ["Toggle URL bar", "Mod + Shift + U"],
         ],
     },
     {
@@ -281,16 +290,8 @@ const SHORTCUT_GROUPS = [
             ["Open focused tab", "Enter"],
             ["Close focused tab", "Delete / Backspace"],
             ["Rename focused tab", "F2"],
+            ["Hibernate focused tab and its children", "Shift + H"],
             ["Leave tab tree", "Esc"],
-        ],
-    },
-    {
-        title: "Address bar and search",
-        description: "When the address bar or new-tab search is focused",
-        shortcuts: [
-            ["Select a suggestion", "↑ / ↓"],
-            ["Open selection", "Enter"],
-            ["Dismiss suggestions", "Esc"],
         ],
     },
     {
@@ -308,7 +309,10 @@ const SHORTCUT_GROUPS = [
 const ShortcutsSection = () => {
     const isMac = /Mac/i.test(navigator.platform)
     const formatKeys = (keys: string): string =>
-        keys.replaceAll("Mod", isMac ? "⌘" : "Ctrl").replaceAll("Ctrl", isMac ? "⌃" : "Ctrl")
+        keys
+            .replaceAll("HistoryShortcut", isMac ? "⌘ + Y" : "Ctrl + H")
+            .replaceAll("Mod", isMac ? "⌘" : "Ctrl")
+            .replaceAll("Ctrl", isMac ? "⌃" : "Ctrl")
     return (
         <section>
             <h1>Shortcuts</h1>

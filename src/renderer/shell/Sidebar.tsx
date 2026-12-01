@@ -329,6 +329,17 @@ const TabPage = (props: {
         const rows = tabs()
         const tab = rows.find((row) => row.id === focused)
         if (!tab) return
+        if (
+            event.key.toLowerCase() === "h" &&
+            event.shiftKey &&
+            !event.metaKey &&
+            !event.ctrlKey &&
+            !event.altKey
+        ) {
+            event.preventDefault()
+            void window.arbor.hibernateTab({ tabId: focused })
+            return
+        }
         const hasChildren = props.treeMeta.parentIds.has(focused)
         const collapsed = props.treeMeta.collapsedIds.has(focused)
 

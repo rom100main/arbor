@@ -89,6 +89,14 @@ export const isExtensionPopupView = (value: unknown): value is ExtensionPopupVie
 const alive = (win: BrowserWindow | null): win is BrowserWindow =>
     win !== null && !win.isDestroyed()
 
+const closeOnEscape = (win: BrowserWindow, close: () => void): void => {
+    win.webContents.on("before-input-event", (event, input) => {
+        if (input.type !== "keyDown" || input.key !== "Escape") return
+        event.preventDefault()
+        close()
+    })
+}
+
 /** Clamp `value` between `min` and `max`. */
 const clamp = (value: number, min: number, max: number): number =>
     Math.min(max, Math.max(min, value))
@@ -253,6 +261,9 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
             webPreferences: { preload: preloadPath },
         })
         navigationPopup = created
+        closeOnEscape(created, () => {
+            if (navigationPopup === created) closeNavigationPopup()
+        })
         created.on("closed", () => {
             if (navigationPopup === created) navigationPopup = null
             syncToolbarPopup()
@@ -310,6 +321,9 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
             webPreferences: { preload: preloadPath },
         })
         extensions = created
+        closeOnEscape(created, () => {
+            if (extensions === created) closeExtensions()
+        })
         created.on("closed", () => {
             if (extensions === created) extensions = null
             syncToolbarPopup()
@@ -362,6 +376,9 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
             webPreferences: { preload: preloadPath },
         })
         downloads = created
+        closeOnEscape(created, () => {
+            if (downloads === created) closeDownloads()
+        })
         created.on("closed", () => {
             if (downloads === created) downloads = null
             syncToolbarPopup()
@@ -444,6 +461,9 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
             webPreferences: { preload: preloadPath },
         })
         favorites = created
+        closeOnEscape(created, () => {
+            if (favorites === created) closeFavorites()
+        })
         created.on("closed", () => {
             if (favorites === created) favorites = null
             syncToolbarPopup()
@@ -526,6 +546,10 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
         })
         if (!libraryPopups.has(popupWin)) {
             libraryPopups.add(popupWin)
+            closeOnEscape(popupWin, () => {
+                if (actionPopup?.win === popupWin) closeActionPopup()
+                else if (!popupWin.isDestroyed()) popupWin.close()
+            })
             popupWin.on("closed", () => {
                 libraryPopups.delete(popupWin)
                 syncToolbarPopup()
@@ -624,6 +648,9 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
         const bounds = win.getContentBounds()
         const created = overlayWindow(win, { ...bounds, webPreferences: { preload: preloadPath } })
         rename = created
+        closeOnEscape(created, () => {
+            if (rename === created) closeRename()
+        })
         created.on("closed", () => {
             if (rename !== created) return
             rename = null

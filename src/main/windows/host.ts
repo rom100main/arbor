@@ -107,6 +107,14 @@ export type MenuAction =
     | { readonly kind: "switchContainer"; readonly index: number }
     | { readonly kind: "history"; readonly step: HistoryStep }
     | { readonly kind: "findInPage" }
+    | { readonly kind: "openSettings" }
+    | { readonly kind: "openHistory" }
+    | { readonly kind: "toggleDownloads" }
+    | { readonly kind: "toggleFavorites" }
+    | { readonly kind: "toggleSidebar" }
+    | { readonly kind: "toggleUrlBar" }
+    | { readonly kind: "hibernateTab" }
+    | { readonly kind: "navigationList"; readonly direction: "back" | "forward" }
 
 export interface WindowHostService {
     readonly open: Effect.Effect<WindowHandle, never, Scope.Scope>

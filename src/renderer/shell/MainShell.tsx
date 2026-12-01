@@ -110,6 +110,7 @@ export const MainShell = () => {
     )
     // A toolbar popup hangs over the page: keep the bar it belongs to out until it closes.
     onCleanup(window.arbor.onToolbarPopup((open) => toolbar.setPinned(open)))
+    onCleanup(window.arbor.onToolbarShortcut(() => toolbar.reveal()))
     onCleanup(window.arbor.onFavoriteTab(() => toolbar.reveal()))
 
     createEffect(

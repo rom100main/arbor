@@ -90,6 +90,12 @@ export const DownloadButton = () => {
         else window.arbor.downloadsShow(anchor)
     }
 
+    onCleanup(
+        window.arbor.onToolbarShortcut((target) => {
+            if (target === "downloads") openPopup(true)
+        }),
+    )
+
     return (
         <Button
             square

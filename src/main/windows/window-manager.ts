@@ -10,7 +10,7 @@ import { Context, Effect, FiberSet, Layer, Semaphore, Stream } from "effect"
 import { UnknownTab } from "../../shared/errors"
 import { TAB_EVENTS } from "../../shared/ipc/channels"
 import type { TabId, TabNode } from "../../shared/protocol"
-import { isNewTabUrl } from "../../shared/settings"
+import { DEFAULT_SETTINGS, HISTORY_URL, SETTINGS_URL, isNewTabUrl } from "../../shared/settings"
 import { Downloads } from "../downloads/downloads"
 import { Extensions } from "../extension/extensions"
 import { PermissionPrompts } from "../extension/prompts"
@@ -299,6 +299,8 @@ export class WindowManager extends Context.Service<WindowManager, WindowManagerS
                         if (view) yield* handle.history(view, step)
                     })
 
+                let lastVisibleSidebar: "displayed" | "compact" =
+                    DEFAULT_SETTINGS.sidebarVisibility === "displayed" ? "displayed" : "compact"
                 const menuAction = (action: MenuAction): Effect.Effect<void> =>
                     Effect.flatMap(store.state, (state) => {
                         const { activeContainerId, activeTabId } = snapshot(state)
@@ -366,6 +368,53 @@ export class WindowManager extends Context.Service<WindowManager, WindowManagerS
                             }
                             case "favoriteTab":
                                 return pushes.push("favoriteTab")
+                            case "openSettings":
+                            case "openHistory": {
+                                const url =
+                                    action.kind === "openSettings" ? SETTINGS_URL : HISTORY_URL
+                                const existing = [...state.tabs.values()].find((tab) =>
+                                    tab.url.startsWith(url),
+                                )
+                                return existing
+                                    ? Effect.ignore(store.selectTab(existing.id))
+                                    : Effect.ignore(store.createTab(url))
+                            }
+                            case "toggleDownloads":
+                                return pushes.push("toolbarShortcut", "downloads")
+                            case "toggleFavorites":
+                                return pushes.push("toolbarShortcut", "favorites")
+                            case "navigationList":
+                                return pushes.push(
+                                    "toolbarShortcut",
+                                    action.direction === "back" ? "backHistory" : "forwardHistory",
+                                )
+                            case "toggleSidebar":
+                                return Effect.gen(function* () {
+                                    const current = (yield* settings.get).sidebarVisibility
+                                    if (current !== "hidden") lastVisibleSidebar = current
+                                    yield* settings
+                                        .set({
+                                            sidebarVisibility:
+                                                current === "hidden"
+                                                    ? lastVisibleSidebar
+                                                    : "hidden",
+                                        })
+                                        .pipe(Effect.ignore)
+                                })
+                            case "toggleUrlBar":
+                                return Effect.gen(function* () {
+                                    const current = (yield* settings.get).urlBarVisibility
+                                    yield* settings
+                                        .set({
+                                            urlBarVisibility:
+                                                current === "hidden" ? "displayed" : "hidden",
+                                        })
+                                        .pipe(Effect.ignore)
+                                })
+                            case "hibernateTab":
+                                return activeTabId === null
+                                    ? Effect.void
+                                    : Effect.ignore(store.hibernateTab(activeTabId))
                             case "switchContainer": {
                                 const container = state.containers[action.index]
                                 return container

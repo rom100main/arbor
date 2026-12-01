@@ -66,6 +66,14 @@ export const FindBar = () => {
 
     const close = (): void => window.arbor.findClose()
 
+    const closeOnEscape = (event: KeyboardEvent): void => {
+        if (event.key !== "Escape" || event.defaultPrevented) return
+        event.preventDefault()
+        close()
+    }
+    window.addEventListener("keydown", closeOnEscape)
+    onCleanup(() => window.removeEventListener("keydown", closeOnEscape))
+
     onCleanup(
         window.arbor.onOpenFind(() => {
             input?.focus({ preventScroll: true })
