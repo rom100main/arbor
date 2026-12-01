@@ -1,15 +1,17 @@
 import { createEffect, createSignal, onCleanup } from "solid-js"
 
+import {
+    SIDEBAR_COMPACT_WIDTH,
+    SIDEBAR_WIDTH,
+    TITLEBAR_HEIGHT,
+    TOOLBAR_HEIGHT,
+} from "../../shared/chrome-style"
 import type { CloseContainerConfirmation } from "../../shared/protocol"
 import {
     chromeInsets,
     effectiveVisibilities,
     HISTORY_URL,
     SETTINGS_URL,
-    SIDEBAR_COMPACT_WIDTH,
-    SIDEBAR_WIDTH,
-    TITLEBAR_HEIGHT,
-    TOOLBAR_HEIGHT,
 } from "../../shared/settings"
 import { displayUrl } from "../../shared/url"
 import { Button } from "../common/Button/Button"

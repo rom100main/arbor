@@ -1,5 +1,6 @@
-import { Show, onSettled } from "solid-js"
+import { Show, createEffect, createSignal, onCleanup, onSettled } from "solid-js"
 
+import { POPUP_MOTION_MS } from "../../../shared/chrome-style"
 import type { CloseContainerConfirmation } from "../../../shared/protocol"
 import { Button } from "../../common/Button/Button"
 import { Modal, ModalActions } from "../../common/Modal/Modal"
@@ -11,6 +12,17 @@ export const ConfirmCloseContainer = (props: {
     onConfirm: () => void
     onCancel: () => void
 }) => {
+    const [displayed, setDisplayed] = createSignal(props.request)
+    let timer: ReturnType<typeof setTimeout> | undefined
+    createEffect(
+        () => props.request,
+        (request) => {
+            clearTimeout(timer)
+            if (request) setDisplayed(request)
+            else timer = setTimeout(() => setDisplayed(null), POPUP_MOTION_MS)
+        },
+    )
+    onCleanup(() => clearTimeout(timer))
     onSettled(() => {
         const onKeyDown = (event: KeyboardEvent): void => {
             if (props.request === null) return
@@ -26,9 +38,13 @@ export const ConfirmCloseContainer = (props: {
     })
 
     return (
-        <Show when={props.request}>
+        <Show when={displayed()}>
             {(request) => (
-                <Modal label="Close container" onCancel={() => props.onCancel()}>
+                <Modal
+                    label="Close container"
+                    closing={props.request === null}
+                    onCancel={() => props.onCancel()}
+                >
                     <div class="confirm-title">Close container “{request().containerName}”?</div>
                     <div class="confirm-summary">
                         Its last tab will be closed and the container itself removed.

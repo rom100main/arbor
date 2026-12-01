@@ -7,9 +7,13 @@ export const Modal = (props: {
     onCancel: () => void
     size?: "sm" | "md"
     onKeyDown?: (event: KeyboardEvent) => void
+    closing?: boolean
     children?: JSX.Element
 }) => (
-    <div class="modal-overlay" onMouseDown={() => props.onCancel()}>
+    <div
+        class={{ "modal-overlay": true, closing: props.closing }}
+        onMouseDown={() => props.onCancel()}
+    >
         <div
             class={{ "modal-popup": true, "modal-popup-sm": props.size === "sm" }}
             role="dialog"

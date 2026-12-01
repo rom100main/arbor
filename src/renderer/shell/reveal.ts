@@ -1,14 +1,13 @@
 import { createSignal, type Accessor } from "solid-js"
 
 import {
-    chromeInsets,
     REVEAL_EDGE,
     SIDEBAR_COMPACT_WIDTH,
     SIDEBAR_WIDTH,
     TITLEBAR_HEIGHT,
     TOOLBAR_HEIGHT,
-    type Settings,
-} from "../../shared/settings"
+} from "../../shared/chrome-style"
+import { chromeInsets, type Settings } from "../../shared/settings"
 
 export const REVEAL_MS = 200
 const COMPACT_OPEN_DELAY_MS = 90

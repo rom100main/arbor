@@ -15,6 +15,7 @@ import type {
 } from "../../shared/protocol"
 import type { Pusher } from "../ipc/router"
 import { loadRenderer, preloadPath } from "./paths"
+import { dismissPopup, showPopup } from "./popup-motion"
 
 const OVERLAY_DEFAULTS = {
     show: false,
@@ -217,18 +218,18 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
         }
         placeOmnibox()
         ipc.push("omniboxQuery", lastQuery)
-        omnibox?.showInactive()
+        if (omnibox) showPopup(omnibox, true)
     }
 
     const hideOmnibox = (): void => {
-        if (alive(omnibox)) omnibox.hide()
+        if (alive(omnibox) && omnibox.isVisible()) dismissPopup(omnibox, false)
     }
 
     // --- back/forward navigation history
 
     let navigationPopup: BrowserWindow | null = null
     const closeNavigationPopup = (): void => {
-        if (alive(navigationPopup)) navigationPopup.destroy()
+        if (alive(navigationPopup)) dismissPopup(navigationPopup)
         navigationPopup = null
         syncToolbarPopup()
     }
@@ -256,11 +257,13 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
             if (navigationPopup === created) navigationPopup = null
             syncToolbarPopup()
         })
-        created.on("blur", closeNavigationPopup)
+        created.on("blur", () => {
+            if (navigationPopup === created) closeNavigationPopup()
+        })
         ipc.attach(created.webContents)
         created.webContents.on("did-finish-load", () => ipc.push("navigationPopup", context))
         void loadRenderer(created, "navigation-popup")
-        created.show()
+        showPopup(created)
         syncToolbarPopup()
     }
 
@@ -273,7 +276,7 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
     const closeExtensions = (markDismissed = false): void => {
         if (alive(extensions)) {
             if (markDismissed) dismissed.mark("extensions")
-            extensions.destroy()
+            dismissPopup(extensions)
         }
         extensions = null
         syncToolbarPopup()
@@ -311,11 +314,13 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
             if (extensions === created) extensions = null
             syncToolbarPopup()
         })
-        created.on("blur", () => closeExtensions(true))
+        created.on("blur", () => {
+            if (extensions === created) closeExtensions(true)
+        })
         ipc.attach(created.webContents)
         void loadRenderer(created, "extensions")
         placeExtensions()
-        created.show()
+        showPopup(created)
         syncToolbarPopup()
     }
 
@@ -328,7 +333,7 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
     const closeDownloads = (markDismissed = false): void => {
         if (alive(downloads)) {
             if (markDismissed) dismissed.mark("downloads")
-            downloads.destroy()
+            dismissPopup(downloads)
         }
         downloads = null
         syncToolbarPopup()
@@ -361,11 +366,13 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
             if (downloads === created) downloads = null
             syncToolbarPopup()
         })
-        created.on("blur", () => closeDownloads(true))
+        created.on("blur", () => {
+            if (downloads === created) closeDownloads(true)
+        })
         ipc.attach(created.webContents)
         void loadRenderer(created, "downloads")
         placeDownloads()
-        created.show()
+        showPopup(created)
         syncToolbarPopup()
     }
 
@@ -390,7 +397,7 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
     const closeFavorites = (markDismissed = false): void => {
         if (alive(favorites)) {
             if (markDismissed) dismissed.mark("favorites")
-            favorites.destroy()
+            dismissPopup(favorites)
         }
         favorites = null
         syncToolbarPopup()
@@ -441,14 +448,16 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
             if (favorites === created) favorites = null
             syncToolbarPopup()
         })
-        created.on("blur", () => closeFavorites(true))
+        created.on("blur", () => {
+            if (favorites === created) closeFavorites(true)
+        })
         ipc.attach(created.webContents)
         created.webContents.on("did-finish-load", () =>
             ipc.push("favoritesContext", { mode, favoriteId }),
         )
         void loadRenderer(created, "favorites")
         placeFavorites()
-        created.show()
+        showPopup(created)
         syncToolbarPopup()
     }
 
@@ -540,7 +549,7 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
         }
         // Records the close, so the click that caused it is not mistaken for a reopen.
         if (markDismissed) dismissed.mark(`action:${open.extensionId}`)
-        open.win.destroy()
+        dismissPopup(open.win)
         syncToolbarPopup()
     }
 
@@ -590,9 +599,11 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
             })
         })
         created.setBounds(created.getBounds())
-        created.show()
-        created.on("blur", () => closeActionPopup(true))
         void created.loadURL(options.popupUrl)
+        showPopup(created)
+        created.on("blur", () => {
+            if (actionPopup?.win === created) closeActionPopup(true)
+        })
         syncToolbarPopup()
     }
 
@@ -602,7 +613,7 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
     let renameTarget: RenameTarget | null = null
 
     const closeRename = (): void => {
-        if (alive(rename)) rename.destroy()
+        if (alive(rename)) dismissPopup(rename)
         rename = null
         renameTarget = null
     }
@@ -624,7 +635,7 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
             if (renameTarget) ipc.push("renameTarget", renameTarget)
         })
         void loadRenderer(created, "rename")
-        created.show()
+        showPopup(created)
     }
 
     // --- find-in-page bar
@@ -660,14 +671,14 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
             void loadRenderer(created, "find")
         }
         placeFindBar()
-        findBar?.show()
+        if (findBar) showPopup(findBar)
         findBar?.focus()
         // The renderer reloads nothing on reopen: tell it to focus the input.
         ipc.push("openFind")
     }
 
     const hideFindBar = (): void => {
-        if (alive(findBar)) findBar.hide()
+        if (alive(findBar) && findBar.isVisible()) dismissPopup(findBar, false)
     }
 
     // --- window wiring

@@ -18,6 +18,23 @@
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-popup-strong);
+    animation: popup-enter var(--popup-motion-duration) var(--popup-enter-easing);
+}
+
+@keyframes popup-enter {
+    from {
+        transform: translateY(var(--popup-enter-offset));
+    }
+
+    to {
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .popup-card {
+        animation: none;
+    }
 }
 
 .popup-card .btn-outline:not(:hover, :disabled),

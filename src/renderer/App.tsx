@@ -1,3 +1,4 @@
+import { POPUP_MOTION_MS } from "../shared/chrome-style"
 import { HISTORY_URL, INTERNAL_SCHEME, NEW_TAB_URL } from "../shared/settings"
 import { initSettings } from "./common/store/settings"
 import { HistoryApp } from "./pages/History/HistoryApp"
@@ -14,6 +15,8 @@ import { RenameApp } from "./popups/Rename/RenameApp"
 import { MainShell } from "./shell/MainShell"
 
 import "./base.css"
+
+document.documentElement.style.setProperty("--popup-motion-duration", `${POPUP_MOTION_MS}ms`)
 
 export default function App() {
     // Every mode shares one bootstrap: settings hydration also applies the theme.

@@ -1,5 +1,6 @@
 // Should be Effect free
 
+import { SIDEBAR_COMPACT_WIDTH, SIDEBAR_WIDTH, TOOLBAR_HEIGHT } from "./chrome-style"
 import type { Settings } from "./settings-schema"
 
 export const THEMES = ["light", "dark", "system"] as const
@@ -26,13 +27,6 @@ export type NewTabBackgroundKind = (typeof NEW_TAB_BACKGROUND_KINDS)[number]
 export const DEFAULT_NEW_TAB_BACKGROUND_COLOR = "#ffffff"
 /** Longest accepted background image data URL (chars): about 3MB of image. */
 export const MAX_NEW_TAB_IMAGE_CHARS = 4_000_000
-
-export const SIDEBAR_WIDTH = 240
-export const SIDEBAR_COMPACT_WIDTH = 48
-export const TOOLBAR_HEIGHT = 44
-export const TITLEBAR_HEIGHT = 32
-
-export const REVEAL_EDGE = 16
 
 export interface ChromeInsets {
     readonly left: number

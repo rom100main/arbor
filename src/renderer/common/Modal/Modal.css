@@ -6,6 +6,23 @@
     align-items: center;
     justify-content: center;
     background: var(--color-overlay);
+    opacity: 1;
+    transition: opacity var(--popup-motion-duration) var(--popup-fade-easing);
+
+    @starting-style {
+        opacity: 0;
+    }
+
+    &.closing {
+        pointer-events: none;
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .modal-overlay {
+        transition-duration: 0ms;
+    }
 }
 
 .modal-popup {

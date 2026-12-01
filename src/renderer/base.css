@@ -54,6 +54,9 @@
     --press-easing: ease-out;
     --press-release-duration: 220ms;
     --press-release-easing: cubic-bezier(0.2, 1.5, 0.4, 1);
+    --popup-enter-easing: ease-out;
+    --popup-fade-easing: ease-in-out;
+    --popup-enter-offset: 4px;
     --icon-size-sm: 12px;
     --icon-size-md: 16px;
     --icon-size-lg: 18px;

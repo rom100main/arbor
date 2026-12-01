@@ -1,10 +1,10 @@
 import { WebContentsView, type BrowserWindow } from "electron"
 
+import { REVEAL_EDGE } from "../../shared/chrome-style"
 import type { RevealEdge } from "../../shared/protocol"
 import {
     chromeInsets,
     effectiveVisibilities,
-    REVEAL_EDGE,
     type ChromeInsets,
     type Settings,
 } from "../../shared/settings"

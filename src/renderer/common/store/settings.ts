@@ -1,6 +1,6 @@
 import { createSignal } from "solid-js"
 
-import { CHROME_COLORS } from "../../../shared/chrome-colors"
+import { CHROME_COLORS } from "../../../shared/chrome-style"
 import { DEFAULT_SETTINGS, type Settings } from "../../../shared/settings"
 import { createInit } from "./init-store"
 

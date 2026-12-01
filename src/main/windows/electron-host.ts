@@ -11,10 +11,10 @@ import {
     type Session,
 } from "electron"
 
-import { CHROME_COLORS } from "../../shared/chrome-colors"
+import { CHROME_COLORS, TITLEBAR_HEIGHT } from "../../shared/chrome-style"
 import { containerPartition } from "../../shared/constants"
 import type { ContainerId } from "../../shared/protocol"
-import { TITLEBAR_HEIGHT, type Settings } from "../../shared/settings"
+import type { Settings } from "../../shared/settings"
 import { Adblock } from "../adblock"
 import { Downloads } from "../downloads/downloads"
 import { Extensions } from "../extension/extensions"

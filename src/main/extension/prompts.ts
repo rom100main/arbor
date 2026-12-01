@@ -5,6 +5,7 @@ import type { PermissionPromptRequest } from "../../shared/protocol"
 import { IpcPush, makePusher, type Pusher } from "../ipc/router"
 import { CurrentWindow } from "../windows/current-window"
 import { loadRenderer, preloadPath } from "../windows/paths"
+import { dismissPopup, showPopup } from "../windows/popup-motion"
 
 export interface PermissionPromptsService {
     /** Show the modal: `true` on Allow, `false` on Deny or when it is closed. Callers serialize. */
@@ -52,7 +53,7 @@ const modalPrompts = (options: {
                     Effect.sync(() => coverWindow(parent)),
                     (modal) =>
                         Effect.sync(() => {
-                            if (!modal.isDestroyed()) modal.destroy()
+                            if (!modal.isDestroyed()) dismissPopup(modal)
                         }),
                 )
                 yield* Effect.acquireRelease(Ref.set(visible, Option.some(answer)), () =>
@@ -67,7 +68,7 @@ const modalPrompts = (options: {
                         options.ipc.push("permissionRequest", request),
                     )
                     void loadRenderer(win, "permission")
-                    win.show()
+                    showPopup(win)
                 })
                 return yield* Deferred.await(answer)
             }).pipe(Effect.scoped)
