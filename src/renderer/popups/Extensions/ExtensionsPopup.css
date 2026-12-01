@@ -18,3 +18,26 @@
     gap: 4px;
     align-items: center;
 }
+
+.extension-actions::part(action) {
+    transition: scale var(--press-release-duration) var(--press-release-easing);
+}
+
+@media (hover: hover) {
+    .extension-actions::part(action):hover {
+        scale: var(--hover-scale);
+    }
+}
+
+.extension-actions::part(action):active {
+    scale: var(--press-scale);
+    transition-timing-function: var(--press-easing);
+    transition-duration: var(--press-duration);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .extension-actions::part(action) {
+        scale: 1 !important;
+        transition-duration: 0ms !important;
+    }
+}
