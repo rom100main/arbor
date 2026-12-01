@@ -7,10 +7,6 @@
     font-size: var(--font-size-body);
     cursor: default;
     border-radius: var(--radius-md);
-
-    &.highlighted {
-        background: var(--color-hover);
-    }
 }
 
 .suggestion-icon {

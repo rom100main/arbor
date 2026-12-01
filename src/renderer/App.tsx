@@ -15,6 +15,7 @@ import { RenameApp } from "./popups/Rename/RenameApp"
 import { MainShell } from "./shell/MainShell"
 
 import "./base.css"
+import "./common/Tree/TreeRow.css"
 
 document.documentElement.style.setProperty("--popup-motion-duration", `${POPUP_MOTION_MS}ms`)
 

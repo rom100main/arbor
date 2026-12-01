@@ -1,16 +1,28 @@
-import { For, Show, createEffect, createMemo, createSignal, onCleanup } from "solid-js"
+import { For, Show, createEffect, createMemo, createSignal } from "solid-js"
 
 import type { ContainerId, TabId } from "../../shared/protocol"
 import type { SidebarVisibility } from "../../shared/settings"
+import {
+    clearDragState,
+    getDraggedTabId,
+    isDescendantOf,
+    setDraggedTabId,
+    setTabDrop,
+    siblingIndex,
+    tabDropTarget,
+} from "../common/dnd"
+import { Favicon } from "../common/Favicon/Favicon"
 import { Icon } from "../common/Icon/Icon"
 import { requestOmniboxFocus, useTabTreeFocus } from "../common/store/focus"
-import { useContainerTabs, useSnapshot, useTreeMeta, type TreeMeta } from "../common/store/snapshot"
+import { useSettings } from "../common/store/settings"
+import { useSnapshot } from "../common/store/snapshot"
 import { initTabMedia } from "../common/store/tab-media"
-import { initTabScroll } from "../common/store/tab-scroll"
+import { initTabScroll, useTabScroll } from "../common/store/tab-scroll"
+import { Tree } from "../common/Tree/Tree"
+import type { createTree } from "../common/Tree/tree-navigation"
 import { ContainerChip } from "./sidebar/ContainerChip/ContainerChip"
-import { childRow, neighborRow, parentRow } from "./sidebar/navigation"
 import { createSwipeTracker } from "./sidebar/swipe"
-import { TabRow } from "./sidebar/TabRow/TabRow"
+import { TabContent } from "./sidebar/TabRow/TabContent"
 
 import "./Sidebar.css"
 
@@ -23,7 +35,14 @@ export const Sidebar = (props: {
     void initTabMedia()
     void initTabScroll()
     const snapshot = useSnapshot()
-    const treeMeta = useTreeMeta()
+    const collapsedIds = createMemo(
+        () =>
+            new Set(
+                snapshot()
+                    ?.tabs.filter((tab) => tab.collapsed)
+                    .map((tab) => tab.id) ?? [],
+            ),
+    )
     const containerIds = createMemo(() => snapshot()?.containers.map((c) => c.id) ?? [])
     const activeIndex = createMemo(() => {
         const snap = snapshot()
@@ -148,7 +167,7 @@ export const Sidebar = (props: {
                                 <TabPage
                                     containerId={containerId}
                                     active={snapshot()?.activeContainerId === containerId}
-                                    treeMeta={treeMeta()}
+                                    collapsedIds={collapsedIds()}
                                     focusRequest={useTabTreeFocus()()}
                                     onKeyboardFocus={() => (keyboardFocus = true)}
                                     onDismiss={props.onDismiss}
@@ -165,163 +184,33 @@ export const Sidebar = (props: {
 const TabPage = (props: {
     containerId: ContainerId
     active: boolean
-    treeMeta: TreeMeta
+    collapsedIds: ReadonlySet<TabId>
     focusRequest: number
     onKeyboardFocus: () => void
     onDismiss: () => void
 }) => {
     const snapshot = useSnapshot()
-    const tabs = useContainerTabs(props.containerId)
-    const [focusedId, setFocusedId] = createSignal<TabId | null>(null)
-    const [pendingFocus, setPendingFocus] = createSignal<TabId | null>(null)
-    const rowElements = new Map<TabId, HTMLDivElement>()
-    let moveFocus: {
-        focusedId: TabId
-        tabId: TabId
-        parentId: TabId | null
-        order: number
-    } | null = null
-    let moveFocusTimer: ReturnType<typeof setTimeout> | undefined
-    onCleanup(() => clearTimeout(moveFocusTimer))
-
-    const focusRow = (tabId: TabId | null): void => {
-        if (tabId === null) return
-        const row = rowElements.get(tabId)
-        if (!row) return
-        props.onKeyboardFocus()
-        setFocusedId(tabId)
-        row.focus({ preventScroll: true })
-        row.scrollIntoView({ block: "nearest" })
-    }
-
-    const registerRow = (tabId: TabId, el: HTMLDivElement | undefined): void => {
-        if (el) rowElements.set(tabId, el)
-        else rowElements.delete(tabId)
-    }
-
-    /** Focus the active tab, expanding collapsed ancestors so its row exists. */
-    const focusActive = (): void => {
-        const snap = snapshot()
-        const activeId = snap?.activeTabId ?? null
-        if (snap === null || activeId === null) return
-        if (tabs().some((row) => row.id === activeId)) {
-            focusRow(activeId)
-            return
-        }
-        const byId = new Map(snap.tabs.map((tab) => [tab.id, tab]))
-        const collapsedAncestors: TabId[] = []
-        let current = byId.get(activeId)
-        while (current?.parentId) {
-            const parent = byId.get(current.parentId)
-            if (!parent) break
-            if (parent.collapsed) collapsedAncestors.push(parent.id)
-            current = parent
-        }
-        if (collapsedAncestors.length === 0) return
-        setPendingFocus(activeId)
-        for (const ancestor of collapsedAncestors) {
-            void window.arbor.setCollapsed({ tabId: ancestor, collapsed: false })
-        }
-    }
-
-    // Cmd/Ctrl+0 focuses the active tab; all other pages ignore the request.
+    const tabs = createMemo(
+        () => snapshot()?.tabs.filter((tab) => tab.containerId === props.containerId) ?? [],
+    )
+    const settings = useSettings()
+    const scroll = useTabScroll()
+    let tree: (ReturnType<typeof createTree<TabId>> & { focusSelected: () => void }) | undefined
     let handledRequest = 0
     createEffect(
         () => props.focusRequest,
         (request) => {
             if (request === handledRequest) return
             handledRequest = request
-            if (props.active) focusActive()
+            if (props.active) tree?.focusSelected()
         },
     )
-
-    // Forget rows that left the tree, and keep the keyboard on a live row after a close.
-    createEffect(
-        () => [tabs(), pendingFocus()] as const,
-        ([rows, pending]) => {
-            const visible = new Set(rows.map((row) => row.id))
-            for (const id of rowElements.keys()) {
-                if (!visible.has(id)) rowElements.delete(id)
-            }
-            if (pending !== null && visible.has(pending)) {
-                setPendingFocus(null)
-                focusRow(pending)
-                return
-            }
-            const focused = focusedId()
-            if (focused !== null && !visible.has(focused)) {
-                const snap = snapshot()
-                const focusedTab = snap?.tabs.find((tab) => tab.id === focused)
-                if (focusedTab) {
-                    const byId = new Map(snap!.tabs.map((tab) => [tab.id, tab]))
-                    let ancestor = focusedTab.parentId ? byId.get(focusedTab.parentId) : undefined
-                    while (ancestor && !visible.has(ancestor.id)) {
-                        ancestor = ancestor.parentId ? byId.get(ancestor.parentId) : undefined
-                    }
-                    if (ancestor) {
-                        focusRow(ancestor.id)
-                        return
-                    }
-                }
-                focusActive()
-                if (snapshot()?.activeTabId === null) setFocusedId(null)
-            }
-        },
-    )
-
-    // Moving a row in the DOM can make it lose keyboard focus, refocus it.
-    createEffect(
-        () => snapshot(),
-        (snap) => {
-            if (!moveFocus || !snap) return
-            const moved = snap.tabs.find((tab) => tab.id === moveFocus!.tabId)
-            if (moved && moved.parentId === moveFocus.parentId && moved.order === moveFocus.order)
-                return
-            const target = moveFocus.focusedId
-            moveFocus = null
-            clearTimeout(moveFocusTimer)
-            requestAnimationFrame(() => {
-                const active = document.activeElement
-                const row = rowElements.get(target)
-                if (
-                    document.hasFocus() &&
-                    row &&
-                    (active === document.body || row.contains(active))
-                )
-                    focusRow(target)
-            })
-        },
-    )
-
     const closeProtected = (): boolean => {
         const snap = snapshot()
         return snap !== null && snap.containers.length === 1 && snap.tabs.length === 1
     }
 
-    const onKeyDown = (event: KeyboardEvent): void => {
-        // Modified arrows belong to shortcuts, not tree navigation.
-        if (
-            event.key.startsWith("Arrow") &&
-            (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)
-        ) {
-            if (event.shiftKey && (event.metaKey || event.ctrlKey) && !event.altKey) {
-                const snap = snapshot()
-                const tab = snap?.tabs.find((item) => item.id === snap.activeTabId)
-                const focused = focusedId()
-                if (props.active && tab && focused) {
-                    moveFocus = {
-                        focusedId: focused,
-                        tabId: tab.id,
-                        parentId: tab.parentId,
-                        order: tab.order,
-                    }
-                    clearTimeout(moveFocusTimer)
-                    moveFocusTimer = setTimeout(() => (moveFocus = null), 2000)
-                }
-            }
-            return
-        }
-        const focused = focusedId()
+    const onKeyDown = (event: KeyboardEvent, focused: TabId | null): void => {
         if (focused === null || !props.active) return
         // Buttons in a row keep their own keyboard behavior.
         if (event.target instanceof HTMLElement && event.target.closest("button")) return
@@ -340,52 +229,8 @@ const TabPage = (props: {
             void window.arbor.hibernateTab({ tabId: focused })
             return
         }
-        const hasChildren = props.treeMeta.parentIds.has(focused)
-        const collapsed = props.treeMeta.collapsedIds.has(focused)
-
-        const grab = (target: TabId | null): void => {
-            event.preventDefault()
-            focusRow(target)
-        }
 
         switch (event.key) {
-            case "ArrowDown":
-                grab(neighborRow(rows, focused, 1))
-                return
-            case "ArrowUp":
-                grab(neighborRow(rows, focused, -1))
-                return
-            case "ArrowRight":
-                if (hasChildren && collapsed) {
-                    event.preventDefault()
-                    void window.arbor.setCollapsed({ tabId: focused, collapsed: false })
-                } else if (hasChildren) {
-                    grab(childRow(rows, focused))
-                }
-                return
-            case "ArrowLeft":
-                if (hasChildren && !collapsed) {
-                    event.preventDefault()
-                    void window.arbor.setCollapsed({ tabId: focused, collapsed: true })
-                } else {
-                    grab(parentRow(rows, focused))
-                }
-                return
-            case "Home":
-                grab(rows[0]?.id ?? null)
-                return
-            case "End":
-                grab(rows.at(-1)?.id ?? null)
-                return
-            case " ":
-                event.preventDefault()
-                if (!hasChildren) return
-                void window.arbor.setCollapsed({ tabId: focused, collapsed: !collapsed })
-                return
-            case "Enter":
-                event.preventDefault()
-                void window.arbor.selectTab({ tabId: focused })
-                return
             case "Delete":
             case "Backspace":
                 event.preventDefault()
@@ -406,22 +251,77 @@ const TabPage = (props: {
     }
 
     return (
-        <div class="tab-page" inert={props.active ? undefined : true} onKeyDown={onKeyDown}>
-            <For each={tabs()}>
-                {(tab) => (
-                    <TabRow
-                        tab={tab}
-                        hasChildren={props.treeMeta.parentIds.has(tab.id)}
-                        collapsed={props.treeMeta.collapsedIds.has(tab.id)}
-                        tabbable={
-                            focusedId() === tab.id ||
-                            (focusedId() === null && snapshot()?.activeTabId === tab.id)
-                        }
-                        registerRow={(el) => registerRow(tab.id, el)}
-                        onFocus={() => setFocusedId(tab.id)}
-                    />
-                )}
-            </For>
+        <div class="tab-page" inert={!props.active}>
+            <Tree
+                inert={!props.active}
+                onReady={(controller) => (tree = controller)}
+                nodes={tabs()}
+                selectedId={snapshot()?.activeTabId}
+                collapsed={props.collapsedIds}
+                draggable
+                canNest={() => true}
+                onKeyboardFocus={props.onKeyboardFocus}
+                onKeyDown={onKeyDown}
+                rowClass={(tab) => ({ "tab-row": true, unloaded: tab.hibernated })}
+                rowStyle={(tab) => ({
+                    "--scroll-progress": `${
+                        settings().tabScrollIndicator === "all" ||
+                        (settings().tabScrollIndicator === "active" &&
+                            snapshot()?.activeTabId === tab.id)
+                            ? (scroll().get(tab.id) ?? 0)
+                            : 0
+                    }%`,
+                })}
+                leading={(tab) => <Favicon url={tab.favicon} grayscale={tab.hibernated} />}
+                onToggle={(tabId) =>
+                    void window.arbor.setCollapsed({
+                        tabId,
+                        collapsed: !props.collapsedIds.has(tabId),
+                    })
+                }
+                onOpen={(tab) => void window.arbor.selectTab({ tabId: tab.id })}
+                onRowAuxClick={(tab, event) => {
+                    if (event.button !== 1) return
+                    event.preventDefault()
+                    event.stopPropagation()
+                    if (!closeProtected()) void window.arbor.closeTab({ tabId: tab.id })
+                }}
+                onRowContextMenu={(tab, event) => {
+                    event.preventDefault()
+                    window.arbor.tabMenu({ tabId: tab.id, x: event.clientX, y: event.clientY })
+                }}
+                dragOptions={{
+                    dragged: getDraggedTabId,
+                    setDragged: setDraggedTabId,
+                    target: () => {
+                        const drop = tabDropTarget()
+                        return drop ? { id: drop.tabId, position: drop.position } : null
+                    },
+                    setTarget: (target) =>
+                        setTabDrop(target ? { tabId: target.id, position: target.position } : null),
+                    data: (id) => tabs().find((tab) => tab.id === id)?.url ?? "",
+                    canDropChild: (target, dragged) => {
+                        const snap = snapshot()
+                        return !!snap && !isDescendantOf(snap, target, dragged)
+                    },
+                    move: (dragged, target, position) => {
+                        const snap = snapshot()
+                        const tab = snap?.tabs.find((item) => item.id === target)
+                        if (!snap || !tab) return
+                        void window.arbor.moveTab({
+                            tabId: dragged,
+                            parentId: position === "child" ? target : tab.parentId,
+                            index:
+                                position === "child"
+                                    ? 0
+                                    : siblingIndex(snap, dragged, target, position),
+                        })
+                    },
+                    clear: clearDragState,
+                }}
+            >
+                {(tab) => <TabContent tab={tab} />}
+            </Tree>
             <button
                 class="tree-row tab-row new-tab"
                 type="button"

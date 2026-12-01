@@ -17,20 +17,10 @@ export const isUrlLike = (input: string): boolean => {
     return URL_PATTERN.test(trimmed) || LIKE_URL_PATTERN.test(trimmed)
 }
 
-export const SuggestionRow: Component<{
-    suggestion: Suggestion
-    highlighted: boolean
-    onHover: () => void
-    onActivate: () => void
-}> = (props) => {
+export const SuggestionRow: Component<{ suggestion: Suggestion }> = (props) => {
     const snapshot = useSnapshot()
     return (
-        <div
-            class={{ "suggestion-row": true, highlighted: props.highlighted }}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={props.onActivate}
-            onMouseEnter={props.onHover}
-        >
+        <>
             {(() => {
                 if (props.suggestion.kind === "go") {
                     const text =
@@ -121,6 +111,6 @@ export const SuggestionRow: Component<{
                     </>
                 )
             })()}
-        </div>
+        </>
     )
 }

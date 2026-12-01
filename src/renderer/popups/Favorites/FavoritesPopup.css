@@ -6,6 +6,17 @@
     background: transparent;
 }
 
+.favorites-tree {
+    flex: 1;
+    min-height: 280px;
+    padding: 4px;
+    overflow-y: auto;
+}
+
+.favorites-tree .tree-row {
+    margin: 1px 2px;
+}
+
 .favorites-editor {
     display: flex;
     flex-shrink: 0;

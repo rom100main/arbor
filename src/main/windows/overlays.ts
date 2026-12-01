@@ -249,7 +249,7 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
         const width = Math.min(NAVIGATION_POPUP_WIDTH, bounds.width - 12)
         const height = Math.min(
             NAVIGATION_POPUP_MAX_HEIGHT,
-            context.entries.length * 30 + 20,
+            context.entries.length * 30 + 22,
             anchor.y - POPUP_GAP,
         )
         if (width <= 0 || height <= 12) return

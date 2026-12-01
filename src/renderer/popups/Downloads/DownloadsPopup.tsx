@@ -1,4 +1,4 @@
-import { For, Show, createEffect, createSignal, onCleanup } from "solid-js"
+import { Show, createEffect, createSignal, onCleanup } from "solid-js"
 
 import { isActive } from "../../../shared/downloads"
 import type { DownloadInfo, DownloadsSnapshot } from "../../../shared/protocol"
@@ -7,6 +7,7 @@ import { EmptyState } from "../../common/EmptyState/EmptyState"
 import { Icon } from "../../common/Icon/Icon"
 import { PopupCard, PopupHeader } from "../../common/PopupCard/PopupCard"
 import { ProgressBar } from "../../common/ProgressBar/ProgressBar"
+import { Tree } from "../../common/Tree/Tree"
 import { formatBytes, progressOf } from "../../common/url/progress"
 
 import "./DownloadsPopup.css"
@@ -32,15 +33,10 @@ const statusText = (item: DownloadInfo): string => {
     return item.state === "cancelled" ? "Cancelled" : "Interrupted"
 }
 
-const DownloadRow = (props: { readonly item: DownloadInfo }) => {
+const DownloadContent = (props: { readonly item: DownloadInfo }) => {
     const item = () => props.item
-
-    const open = (): void => {
-        if (item().state === "completed") void window.arbor.downloadOpen({ id: item().id })
-    }
-
     return (
-        <li class="download-row" data-state={item().state} onClick={open}>
+        <>
             <span class="download-row-icon" aria-hidden="true">
                 <Icon name={iconOf(item())} size={16} />
             </span>
@@ -107,7 +103,7 @@ const DownloadRow = (props: { readonly item: DownloadInfo }) => {
                     />
                 </Show>
             </div>
-        </li>
+        </>
     )
 }
 
@@ -132,7 +128,6 @@ export const DownloadsPopup = () => {
     // Newest first, so a download started while the popup is open appears at the top.
     const items = () => [...(snapshot()?.items ?? [])].reverse()
     const hasSettled = () => items().some((item) => !isActive(item))
-
     // Report the content height so the frameless window fits.
     // Depend on the row count, not the whole snapshot: progress ticks must not resize.
     let card: HTMLDivElement | undefined
@@ -177,9 +172,29 @@ export const DownloadsPopup = () => {
                     when={items().length > 0}
                     fallback={<EmptyState>No downloads yet</EmptyState>}
                 >
-                    <ul class="downloads-list">
-                        <For each={items()}>{(item) => <DownloadRow item={item} />}</For>
-                    </ul>
+                    <div class="downloads-list">
+                        <Tree
+                            recoverFocus
+                            flat
+
+                            nodes={items().map((item, order) => ({
+                                ...item,
+                                parentId: null,
+                                order,
+                            }))}
+                            rowClass={(item) => ({
+                                "download-row": true,
+                                completed: item.state === "completed",
+                                interrupted: item.state === "interrupted",
+                            })}
+                            onOpen={(item) => {
+                                if (item.state === "completed")
+                                    void window.arbor.downloadOpen({ id: item.id })
+                            }}
+                        >
+                            {(item) => <DownloadContent item={item} />}
+                        </Tree>
+                    </div>
                 </Show>
             </PopupCard>
         </div>
