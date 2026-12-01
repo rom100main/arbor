@@ -105,16 +105,11 @@
     transition:
         opacity 120ms ease,
         scale var(--press-release-duration) var(--press-release-easing);
-
-    &:hover {
-        color: var(--color-text);
-        background: var(--color-border);
-    }
 }
 
 .download-row .download-row-action:hover {
     color: var(--color-text);
-    background: var(--color-border);
+    background: color-mix(in oklch, var(--color-hover), var(--color-text) 10%);
 }
 
 .download-row:hover .download-row-action,

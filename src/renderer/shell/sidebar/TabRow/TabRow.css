@@ -25,6 +25,14 @@
         var(--motion), var(--press-duration), var(--reveal-duration), var(--reveal-duration);
 }
 
+.tree-row.tab-row.active:hover {
+    background-color: color-mix(in oklch, var(--color-border), var(--color-text) 8%);
+}
+
+.tab-row.active :is(.tab-close, .tab-media, .chevron):hover {
+    background: color-mix(in oklch, var(--color-border), var(--color-text) 16%);
+}
+
 .tree-row.tab-row,
 .tree-row.tab-row.active,
 .tree-row.tab-row:hover {
