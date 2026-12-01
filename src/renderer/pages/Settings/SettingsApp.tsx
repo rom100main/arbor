@@ -29,13 +29,13 @@ import "./SettingsApp.css"
 const NAV: { route: SettingsRoute; label: string; icon: IconName }[] = [
     { route: "general", label: "General", icon: "device-desktop" },
     { route: "search", label: "Search", icon: "search" },
-    { route: "newtab", label: "New Tab", icon: "home" },
-    { route: "downloads", label: "Downloads", icon: "download" },
     { route: "history", label: "History", icon: "history" },
+    { route: "downloads", label: "Downloads", icon: "download" },
+    { route: "appearance", label: "Appearance", icon: "settings" },
+    { route: "newtab", label: "New Tab", icon: "home" },
+    { route: "performance", label: "Performance", icon: "bolt" },
     { route: "adblocking", label: "Ad blocking", icon: "shield" },
     { route: "extensions", label: "Extensions", icon: "puzzle" },
-    { route: "appearance", label: "Appearance", icon: "settings" },
-    { route: "performance", label: "Performance", icon: "bolt" },
 ]
 
 /** The store Arbor's extensions install from (kept in sync with the main process's WEBSTORE_ORIGIN). */
