@@ -110,6 +110,7 @@ export type MenuAction =
     | { readonly kind: "openSettings" }
     | { readonly kind: "openHistory" }
     | { readonly kind: "toggleDownloads" }
+    | { readonly kind: "toggleExtensions" }
     | { readonly kind: "toggleFavorites" }
     | { readonly kind: "toggleSidebar" }
     | { readonly kind: "toggleUrlBar" }

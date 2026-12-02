@@ -94,6 +94,7 @@ export const menuTemplate = (
             submenu: [
                 item("Find in Page", "CmdOrCtrl+F", { kind: "findInPage" }),
                 item("Show Downloads", "CmdOrCtrl+J", { kind: "toggleDownloads" }),
+                item("Show Extensions", "CmdOrCtrl+Shift+E", { kind: "toggleExtensions" }),
                 item("Toggle Sidebar", "CmdOrCtrl+Shift+L", { kind: "toggleSidebar" }),
                 item("Toggle URL Bar", "CmdOrCtrl+Shift+U", { kind: "toggleUrlBar" }),
                 { type: "separator" },

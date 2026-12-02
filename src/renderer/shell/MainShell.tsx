@@ -175,8 +175,16 @@ export const MainShell = () => {
     const toggleExtensions = (): void => {
         if (!button) return
         const rect = button.getBoundingClientRect()
-        window.arbor.extensionsToggle({ x: rect.x, y: rect.y, width: rect.width })
+        const bar = button.closest<HTMLElement>(".toolbar")
+        const transform = bar ? getComputedStyle(bar).transform : "none"
+        const offset = transform === "none" ? 0 : new DOMMatrixReadOnly(transform).m42
+        window.arbor.extensionsToggle({ x: rect.x, y: rect.y - offset, width: rect.width })
     }
+    onCleanup(
+        window.arbor.onToolbarShortcut((target) => {
+            if (target === "extensions") toggleExtensions()
+        }),
+    )
 
     const openSettings = (): void => {
         const snap = snapshot()

@@ -381,6 +381,8 @@ export class WindowManager extends Context.Service<WindowManager, WindowManagerS
                             }
                             case "toggleDownloads":
                                 return pushes.push("toolbarShortcut", "downloads")
+                            case "toggleExtensions":
+                                return pushes.push("toolbarShortcut", "extensions")
                             case "toggleFavorites":
                                 return pushes.push("toolbarShortcut", "favorites")
                             case "navigationList":

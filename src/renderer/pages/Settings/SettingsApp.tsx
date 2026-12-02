@@ -273,6 +273,7 @@ const SHORTCUT_GROUPS = [
             ["Open settings", "Mod + ,"],
             ["Open history", "HistoryShortcut"],
             ["Toggle downloads", "Mod + J"],
+            ["Toggle extensions", "Mod + Shift + E"],
             ["Toggle favorites", "Mod + Shift + B"],
             ["Toggle sidebar", "Mod + Shift + L"],
             ["Toggle URL bar", "Mod + Shift + U"],

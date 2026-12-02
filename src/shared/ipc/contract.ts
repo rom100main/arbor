@@ -364,7 +364,7 @@ export const Pushes = {
     favoriteTab: push(),
     toolbarPopup: push(Schema.Boolean),
     toolbarShortcut: push(
-        Schema.Literals(["downloads", "favorites", "backHistory", "forwardHistory"]),
+        Schema.Literals(["downloads", "extensions", "favorites", "backHistory", "forwardHistory"]),
     ),
     omniboxQuery: push(Schema.String),
     omniboxMoveSelection: push(Delta),

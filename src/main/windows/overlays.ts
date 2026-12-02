@@ -296,13 +296,14 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
     const placeExtensions = (): void => {
         if (!alive(extensions) || !extensionsAnchor) return
         const bounds = win.getContentBounds()
+        const height = Math.min(extensionsHeight, Math.max(1, extensionsAnchor.y - POPUP_GAP - 6))
         extensions.setBounds({
             x: Math.round(
                 bounds.x + extensionsAnchor.x + extensionsAnchor.width - EXTENSIONS_POPUP_WIDTH,
             ),
-            y: Math.round(bounds.y + extensionsAnchor.y - extensionsHeight - POPUP_GAP),
+            y: Math.round(bounds.y + extensionsAnchor.y - height - POPUP_GAP),
             width: EXTENSIONS_POPUP_WIDTH,
-            height: Math.round(extensionsHeight),
+            height: Math.round(height),
         })
     }
 
