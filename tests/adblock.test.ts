@@ -2,17 +2,17 @@ import { Context, Effect, Layer, Scope } from "effect"
 import type { Session } from "electron"
 import { describe, expect, it, vi } from "vite-plus/test"
 
-import { Adblock, matchesDisabledPattern } from "../../src/main/adblock"
-import { SettingsStore } from "../../src/main/settings"
-import { files } from "../support/memory-fs"
+import { Adblock, matchesDisabledPattern } from "../src/main/adblock"
+import { SettingsStore } from "../src/main/settings"
+import { files } from "./support/memory-fs"
 
 const SETTINGS = "/data/settings.json"
 
 /** Live runtime, not the test clock: the startup pass awaits real promises. */
 const runTest = Effect.runPromise
 
-vi.mock("node:fs", () => import("../support/memory-fs"))
-vi.mock("node:fs/promises", () => import("../support/memory-fs-promises"))
+vi.mock("node:fs", () => import("./support/memory-fs"))
+vi.mock("node:fs/promises", () => import("./support/memory-fs-promises"))
 
 const ipcHandlers = new Map<string, (event: unknown, url: string, msg?: unknown) => unknown>()
 vi.mock("electron", () => ({
