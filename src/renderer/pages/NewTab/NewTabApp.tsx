@@ -6,7 +6,7 @@ import { chromeInsets } from "../../../shared/settings"
 import { Favicon } from "../../common/Favicon/Favicon"
 import { Icon } from "../../common/Icon/Icon"
 import { initFavorites, useFavorites } from "../../common/store/favorites"
-import { useSettings } from "../../common/store/settings"
+import { initSettings, useSettings } from "../../common/store/settings"
 
 import "./NewTabApp.css"
 
@@ -16,11 +16,32 @@ import "./NewTabApp.css"
  * typing shows suggestions, Enter navigates this tab to the chosen target.
  */
 export const NewTabApp = () => {
-    void initFavorites()
     const settings = useSettings()
     const favorites = useFavorites()
     const [value, setValue] = createSignal("")
     const [fullscreen, setFullscreen] = createSignal(false)
+    // Until settings arrive, paint nothing
+    const [ready, setReady] = createSignal(false)
+    void (async () => {
+        try {
+            await Promise.all([initSettings(), initFavorites()])
+        } catch {
+            // Keep defaults if hydration fails.
+        }
+        // Decode the background image before revealing,
+        // so it fades in decoded instead of flashing the theme color while a large data URL loads.
+        const image = settings().newTabBackgroundImage
+        if (settings().newTabBackgroundKind === "image" && image !== null) {
+            try {
+                const img = new Image()
+                img.src = image
+                await img.decode()
+            } catch {
+                // Reveal anyway if the image cannot be decoded.
+            }
+        }
+        setReady(true)
+    })()
     onCleanup(window.arbor.onFullscreen(setFullscreen))
 
     let input: HTMLInputElement | undefined
@@ -119,51 +140,54 @@ export const NewTabApp = () => {
     }
 
     return (
-        <div class="newtab-page" style={{ background: background() }}>
-            <Show when={settings().newTabShowSearchBar}>
-                <div class="newtab-center">
-                    <label class="newtab-search" aria-label="Search">
-                        <Icon name="search" size={18} />
-                        <input
-                            ref={(el) => (input = el)}
-                            class="newtab-input"
-                            type="text"
-                            spellcheck={false}
-                            autocomplete="off"
-                            placeholder="Search or type a URL"
-                            autofocus
-                            value={value()}
-                            onInput={(event) => {
-                                const next = event.currentTarget.value
-                                setValue(next)
-                                sendQuery(next)
-                            }}
-                            onFocus={(event) => {
-                                event.currentTarget.select()
-                                sendQuery(value())
-                            }}
-                            onBlur={hidePopup}
-                            onKeyDown={onKeyDown}
-                        />
-                    </label>
-                </div>
-            </Show>
-            <Show when={newTabFavorites().length > 0}>
-                <div class="newtab-favorites">
-                    <For each={newTabFavorites()}>
-                        {(favorite) => (
-                            <button
-                                type="button"
-                                class="newtab-favorite"
-                                title={favorite.url ?? favorite.name}
-                                onClick={(event) => openFavorite(favorite, event)}
-                            >
-                                <Favicon url={faviconUrl(favorite)} size={14} />
-                                <span>{favorite.name}</span>
-                            </button>
-                        )}
-                    </For>
-                </div>
+        <div class="newtab-page">
+            <Show when={ready()}>
+                <div class="newtab-bg" style={{ background: background() }} />
+                <Show when={settings().newTabShowSearchBar}>
+                    <div class="newtab-center">
+                        <label class="newtab-search" aria-label="Search">
+                            <Icon name="search" size={18} />
+                            <input
+                                ref={(el) => (input = el)}
+                                class="newtab-input"
+                                type="text"
+                                spellcheck={false}
+                                autocomplete="off"
+                                placeholder="Search or type a URL"
+                                autofocus
+                                value={value()}
+                                onInput={(event) => {
+                                    const next = event.currentTarget.value
+                                    setValue(next)
+                                    sendQuery(next)
+                                }}
+                                onFocus={(event) => {
+                                    event.currentTarget.select()
+                                    sendQuery(value())
+                                }}
+                                onBlur={hidePopup}
+                                onKeyDown={onKeyDown}
+                            />
+                        </label>
+                    </div>
+                </Show>
+                <Show when={newTabFavorites().length > 0}>
+                    <div class="newtab-favorites">
+                        <For each={newTabFavorites()}>
+                            {(favorite) => (
+                                <button
+                                    type="button"
+                                    class="newtab-favorite"
+                                    title={favorite.url ?? favorite.name}
+                                    onClick={(event) => openFavorite(favorite, event)}
+                                >
+                                    <Favicon url={faviconUrl(favorite)} size={14} />
+                                    <span>{favorite.name}</span>
+                                </button>
+                            )}
+                        </For>
+                    </div>
+                </Show>
             </Show>
         </div>
     )

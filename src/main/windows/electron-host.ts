@@ -189,6 +189,10 @@ export const makeWindowHost: Effect.Effect<
         win.on("leave-full-screen", () => onFullscreen(false))
         const updateBackground = (): void => {
             if (!win.isDestroyed()) win.setBackgroundColor(windowBackground(settings))
+            for (const view of views.values()) {
+                if (!view.webContents.isDestroyed())
+                    view.setBackgroundColor(windowBackground(settings))
+            }
         }
         nativeTheme.on("updated", updateBackground)
         yield* Effect.addFinalizer(() =>
@@ -223,6 +227,7 @@ export const makeWindowHost: Effect.Effect<
                         preload: scrollPreloadPath,
                     },
                 })
+                view.setBackgroundColor(windowBackground(settings))
                 const { webContents } = view
                 const handle: ViewHandle = { tabId, sessionKey, webContents }
                 const openChild = (url: string, disposition: string): void =>
