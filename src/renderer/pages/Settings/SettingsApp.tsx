@@ -675,7 +675,6 @@ const AdblockingSection = () => {
                         iconSize={14}
                         type="button"
                         class="settings-button"
-                        disabled={draft().trim().length === 0}
                         onClick={addSite}
                     >
                         Add
