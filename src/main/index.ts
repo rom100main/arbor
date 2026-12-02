@@ -3,6 +3,10 @@ import { app } from "electron"
 
 import { AppServices } from "./app-services"
 import { filterBenignExtensionLoadWarnings } from "./extension/load-warnings"
+import {
+    cleanClosedContainerPartitions,
+    closedContainerPartitions,
+} from "./persistence/container-partitions"
 import { AppRuntime } from "./runtime"
 import { captureOpenUrlsEarly } from "./windows/external-urls"
 import { registerInternalScheme } from "./windows/internal-pages"
@@ -26,9 +30,17 @@ const run = (): void => {
 
     const start = async (): Promise<void> => {
         await app.whenReady()
+        const closedPartitions = await AppRuntime.runPromise(
+            closedContainerPartitions(app.getPath("userData")),
+        )
         const services = await AppRuntime.runPromise(
             Layer.buildWithScope(AppServices(app.getPath("userData")), appScope),
         )
+        app.once("browser-window-created", (_event, window) => {
+            window.once("show", () => {
+                AppRuntime.runFork(cleanClosedContainerPartitions(closedPartitions))
+            })
+        })
         AppRuntime.runFork(
             Effect.forkIn(
                 Effect.andThen(
