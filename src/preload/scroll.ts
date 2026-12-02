@@ -2,6 +2,9 @@ import { ipcRenderer } from "electron"
 
 import { TAB_EVENTS } from "../shared/ipc/channels"
 
+/** One pinch step per interval: a pinch is a stream of wheel events, not one per step. */
+const PINCH_ZOOM_INTERVAL_MS = 120
+
 // Only the top-level view represents a tab, embedded frames must not replace its progress.
 if (process.isMainFrame) {
     let scroller: Element | null = null
@@ -71,4 +74,23 @@ if (process.isMainFrame) {
     )
     window.addEventListener("load", schedule, { once: true })
     schedule()
+
+    // A trackpad pinch reaches the page as a stream of ctrl+wheel events
+    // (Chromium's own synthesis):
+    // the browser process never sees them, so the pinch is reported from here,
+    // one step per interval.
+    // Bubble phase, so a page that zooms itself (maps, PDF viewers) keeps its pinch,
+    // and preventDefault, so the page does not also act on it.
+    let lastPinchZoom = 0
+    window.addEventListener(
+        "wheel",
+        (event) => {
+            if (!event.ctrlKey || event.defaultPrevented || event.deltaY === 0) return
+            event.preventDefault()
+            if (Date.now() - lastPinchZoom < PINCH_ZOOM_INTERVAL_MS) return
+            lastPinchZoom = Date.now()
+            ipcRenderer.send(TAB_EVENTS.zoom, event.deltaY < 0 ? 1 : -1)
+        },
+        { passive: false },
+    )
 }

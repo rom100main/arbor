@@ -271,6 +271,7 @@ export const makeWindowHost: Effect.Effect<
                 })
                 // `arbor://` pages run the Arbor preload, so they get pushes (the settings page needs them).
                 if (sessionKey.kind === "internal") yield* pushes.attach(webContents)
+                webContents.setZoomMode("isolated") // keeps each page's zoom to itself
                 shell.watchEdges(view)
                 views.set(handle, view)
                 return handle

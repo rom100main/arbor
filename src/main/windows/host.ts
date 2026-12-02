@@ -50,6 +50,12 @@ export type ViewEvent =
           readonly url: string
           readonly background: boolean
       }
+    | {
+          /** A zoom key on the page (the menu's fallback for "="): Arbor applies the step itself. */
+          readonly kind: "zoomRequest"
+          readonly tabId: TabId
+          readonly direction: 1 | -1
+      }
 
 export type HistoryStep = "back" | "forward" | "reload"
 
@@ -107,6 +113,7 @@ export type MenuAction =
     | { readonly kind: "switchContainer"; readonly index: number }
     | { readonly kind: "history"; readonly step: HistoryStep }
     | { readonly kind: "findInPage" }
+    | { readonly kind: "zoom"; readonly direction: 1 | -1 | 0 }
     | { readonly kind: "openSettings" }
     | { readonly kind: "openHistory" }
     | { readonly kind: "toggleDownloads" }

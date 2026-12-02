@@ -84,6 +84,9 @@ const handlersFor = (store: StoreService): RequestHandlers<never> => ({
     setDefaultBrowser: () => Effect.succeed({ isDefault: true, platform: "linux" }),
     findSearch: () => Effect.succeed({ total: 0, activeIndex: -1, error: null }),
     findStep: () => Effect.succeed({ total: 0, activeIndex: -1, error: null }),
+    zoomIn: () => Effect.void,
+    zoomOut: () => Effect.void,
+    zoomReset: () => Effect.void,
 })
 
 // Type-level guard (checked by `vp check`): a handler is required for every request.

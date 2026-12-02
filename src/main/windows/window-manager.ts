@@ -42,6 +42,7 @@ import {
 import { internalFavicon, isInternalPageUrl } from "./internal-page-urls"
 import { menuModel, sameMenuModel } from "./menu"
 import { TabMediaController } from "./tab-media"
+import { makeZoom } from "./zoom"
 
 export interface WindowManagerService {
     /** Open the main window and run it. Completes when the user closes it: the app then quits. */
@@ -49,7 +50,7 @@ export interface WindowManagerService {
 }
 
 /** What a page event changes in its tab. */
-const metaFrom = (event: Exclude<ViewEvent, { kind: "openChild" }>): TabMeta =>
+const metaFrom = (event: Exclude<ViewEvent, { kind: "openChild" | "zoomRequest" }>): TabMeta =>
     event.kind === "title"
         ? { title: event.title }
         : event.kind === "navigated"
@@ -112,6 +113,8 @@ export class WindowManager extends Context.Service<WindowManager, WindowManagerS
                     background(pushes.push("tabMedia", state)),
                 )
                 let shown: TabId | null = null
+                // The tab whose zoom the popup last showed.
+                let zoomShown: TabId | null = null
                 // Views change from the store's changes and from `ensureTabView`, one at a time.
                 const lock = yield* Semaphore.make(1)
 
@@ -119,6 +122,16 @@ export class WindowManager extends Context.Service<WindowManager, WindowManagerS
                     handle.focusShell,
                     pushes.push("focusOmnibox"),
                 )
+
+                // Zoom always targets the active tab's page, whatever asked for the change.
+                const zoom = makeZoom({
+                    activeView: Effect.map(store.state, (state) => {
+                        const { activeTabId } = snapshot(state)
+                        return activeTabId !== null ? views.get(activeTabId) : undefined
+                    }),
+                    overlays,
+                    pushes,
+                })
 
                 const loadInBackground = (view: ViewHandle, url: string) =>
                     Effect.forkIn(
@@ -142,16 +155,31 @@ export class WindowManager extends Context.Service<WindowManager, WindowManagerS
                         views.set(tab.id, view)
                         view.webContents.on("ipc-message", (event, channel, value: unknown) => {
                             if (
-                                channel !== TAB_EVENTS.scroll ||
                                 event.senderFrame !== view.webContents.mainFrame ||
-                                views.get(tab.id) !== view ||
-                                typeof value !== "number" ||
-                                !Number.isInteger(value) ||
-                                value < 0 ||
-                                value > 100
+                                views.get(tab.id) !== view
                             )
                                 return
-                            setScroll(tab.id, value)
+                            if (channel === TAB_EVENTS.scroll) {
+                                if (
+                                    typeof value !== "number" ||
+                                    !Number.isInteger(value) ||
+                                    value < 0 ||
+                                    value > 100
+                                )
+                                    return
+                                setScroll(tab.id, value)
+                                return
+                            }
+                            // A pinch on the page: zoom that tab, but only while it is the active one.
+                            if (channel === TAB_EVENTS.zoom && (value === 1 || value === -1)) {
+                                background(
+                                    Effect.gen(function* () {
+                                        if (snapshot(yield* store.state).activeTabId !== tab.id)
+                                            return
+                                        yield* zoom.apply(value)
+                                    }),
+                                )
+                            }
                         })
                         media.attach(tab.id, view.webContents)
                         yield* loadInBackground(view, tab.url)
@@ -214,6 +242,12 @@ export class WindowManager extends Context.Service<WindowManager, WindowManagerS
                             ),
                         )
                         yield* pushes.push("state", next)
+                        // The zoom popup follows the tab on screen: each page keeps its own zoom.
+                        const activeShown = active && !active.hibernated ? active.id : null
+                        if (zoomShown !== activeShown) {
+                            zoomShown = activeShown
+                            yield* zoom.sync()
+                        }
                     }).pipe(Semaphore.withPermit(lock))
 
                 const navigate = (tabId: TabId, url: string) =>
@@ -272,6 +306,15 @@ export class WindowManager extends Context.Service<WindowManager, WindowManagerS
                     if (event.kind === "openChild") {
                         return logged("Child tab failed")(
                             store.createChildTab(event.tabId, event.url, event.background),
+                        )
+                    }
+                    if (event.kind === "zoomRequest") {
+                        return logged("Zoom failed")(
+                            Effect.gen(function* () {
+                                // A pinch that lands after a tab switch must not zoom the new tab.
+                                if (snapshot(yield* store.state).activeTabId !== event.tabId) return
+                                yield* zoom.apply(event.direction)
+                            }),
                         )
                     }
                     return Effect.gen(function* () {
@@ -426,6 +469,8 @@ export class WindowManager extends Context.Service<WindowManager, WindowManagerS
                             }
                             case "findInPage":
                                 return Effect.sync(() => overlays.showFindBar())
+                            case "zoom":
+                                return zoom.apply(action.direction)
                             // The last kind left: "history".
                             default:
                                 return historyStep(action.step)
@@ -491,6 +536,7 @@ export class WindowManager extends Context.Service<WindowManager, WindowManagerS
                     scrollPositions,
                     handle,
                     overlays,
+                    zoom,
                     viewOf: (tabId) => views.get(tabId),
                     navigate,
                     background,

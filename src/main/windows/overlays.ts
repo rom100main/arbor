@@ -70,6 +70,9 @@ const FAVORITES_POPUP_MAX_HEIGHT = 720
 const FIND_BAR_WIDTH = 440
 const FIND_BAR_HEIGHT = 54
 
+const ZOOM_POPUP_WIDTH = 240
+const ZOOM_POPUP_HEIGHT = 54
+
 const ACTION_POPUP_MIN_WIDTH = 25
 const ACTION_POPUP_MIN_HEIGHT = 25
 const ACTION_POPUP_MAX_WIDTH = 800
@@ -158,6 +161,10 @@ export interface Overlays {
     readonly showFindBar: () => void
     readonly hideFindBar: () => void
     readonly findBarOpen: () => boolean
+
+    /** Show the zoom popup in the top-right corner, with the active tab's zoom percent. */
+    readonly showZoomPopup: (percent: number) => void
+    readonly hideZoomPopup: () => void
 
     /** Destroy every overlay: the window is closing. */
     readonly closeAll: () => void
@@ -709,16 +716,64 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
         if (alive(findBar) && findBar.isVisible()) dismissPopup(findBar, false)
     }
 
+    // --- zoom popup
+    //
+    // Hidden, not destroyed, on close: the renderer keeps its query for the next open.
+    let zoomPopup: BrowserWindow | null = null
+    let zoomPercent = 100
+
+    const placeZoomPopup = (): void => {
+        if (!alive(zoomPopup)) return
+        const bounds = win.getContentBounds()
+        // The find bar lives in the same corner: stack the zoom popup below it.
+        const belowFindBar = alive(findBar) && findBar.isVisible()
+        zoomPopup.setBounds({
+            x: Math.round(bounds.x + bounds.width - ZOOM_POPUP_WIDTH - 12),
+            y: Math.round(bounds.y + (belowFindBar ? 12 + FIND_BAR_HEIGHT + 6 : 12)),
+            width: ZOOM_POPUP_WIDTH,
+            height: ZOOM_POPUP_HEIGHT,
+        })
+    }
+
+    const showZoomPopup = (percent: number): void => {
+        zoomPercent = percent
+        if (!alive(zoomPopup)) {
+            const created = overlayWindow(win, {
+                width: ZOOM_POPUP_WIDTH,
+                height: ZOOM_POPUP_HEIGHT,
+                webPreferences: { preload: preloadPath },
+            })
+            zoomPopup = created
+            created.on("closed", () => {
+                if (zoomPopup === created) zoomPopup = null
+            })
+            ipc.attach(created.webContents)
+            // A push sent while the popup renderer is still loading would be lost.
+            created.webContents.on("did-finish-load", () => ipc.push("zoom", zoomPercent))
+            void loadRenderer(created, "zoom")
+        }
+        placeZoomPopup()
+        // Never focused: a pinch or shortcut must not steal the page's keyboard focus.
+        if (zoomPopup) showPopup(zoomPopup, true)
+        ipc.push("zoom", zoomPercent)
+    }
+
+    const hideZoomPopup = (): void => {
+        if (alive(zoomPopup) && zoomPopup.isVisible()) dismissPopup(zoomPopup, false)
+    }
+
     // --- window wiring
 
     win.on("resize", () => {
         if (alive(rename)) rename.setBounds(win.getContentBounds())
         placeFindBar()
+        placeZoomPopup()
     })
     win.on("move", () => {
         hideOmnibox()
         if (alive(rename)) rename.setBounds(win.getContentBounds())
         placeFindBar()
+        placeZoomPopup()
     })
     win.on("blur", hideOmnibox)
 
@@ -762,6 +817,8 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
         showFindBar,
         hideFindBar,
         findBarOpen: () => alive(findBar) && findBar.isVisible(),
+        showZoomPopup,
+        hideZoomPopup,
         closeAll: () => {
             if (alive(omnibox)) omnibox.destroy()
             closeNavigationPopup()
@@ -772,6 +829,8 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
             closeRename()
             if (alive(findBar)) findBar.destroy()
             findBar = null
+            if (alive(zoomPopup)) zoomPopup.destroy()
+            zoomPopup = null
             libraryPopups.clear()
             syncToolbarPopup()
         },

@@ -33,6 +33,7 @@ import {
 import { navigationPopup, selectNavigationEntry } from "../windows/navigation-popup"
 import type { Overlays } from "../windows/overlays"
 import type { TabMediaController } from "../windows/tab-media"
+import type { ZoomController } from "../windows/zoom"
 import type { EventHandlers, IpcPushService, RequestHandlers } from "./router"
 
 export interface WindowContext {
@@ -49,6 +50,8 @@ export interface WindowContext {
     readonly scrollPositions: ReadonlyMap<TabId, number>
     readonly handle: WindowHandle
     readonly overlays: Overlays
+    /** Zooms the active tab and keeps the zoom popup in sync. */
+    readonly zoom: ZoomController
     readonly viewOf: (tabId: TabId) => ViewHandle | undefined
     /** Record the tab's new URL and load it. Never waits for the page. */
     readonly navigate: (tabId: TabId, url: string) => Effect.Effect<void>
@@ -252,6 +255,11 @@ export const windowRequests = (ctx: WindowContext): RequestHandlers<never> => {
                 lastFindStatus.current = status
                 return status
             }),
+
+        // The zoom popup's buttons: the answer arrives on the `zoom` push.
+        zoomIn: () => ctx.zoom.apply(1),
+        zoomOut: () => ctx.zoom.apply(-1),
+        zoomReset: () => ctx.zoom.apply(0),
     }
 }
 

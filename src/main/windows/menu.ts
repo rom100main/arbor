@@ -93,6 +93,9 @@ export const menuTemplate = (
             label: "View",
             submenu: [
                 item("Find in Page", "CmdOrCtrl+F", { kind: "findInPage" }),
+                item("Zoom In", "CmdOrCtrl+Plus", { kind: "zoom", direction: 1 }),
+                item("Zoom Out", "CmdOrCtrl+-", { kind: "zoom", direction: -1 }),
+                item("Reset Zoom", "CmdOrCtrl+Shift+0", { kind: "zoom", direction: 0 }),
                 item("Show Downloads", "CmdOrCtrl+J", { kind: "toggleDownloads" }),
                 item("Show Extensions", "CmdOrCtrl+Shift+E", { kind: "toggleExtensions" }),
                 item("Toggle Sidebar", "CmdOrCtrl+Shift+L", { kind: "toggleSidebar" }),

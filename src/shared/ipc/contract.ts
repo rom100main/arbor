@@ -294,6 +294,11 @@ export const Requests = {
         payload: Schema.Struct({ forward: Schema.Boolean }),
         success: FindStatus,
     }),
+
+    // The zoom popup's buttons: the new zoom percent arrives on the `zoom` push.
+    zoomIn: request({}),
+    zoomOut: request({}),
+    zoomReset: request({}),
 } satisfies { readonly [K in keyof typeof REQUESTS]: RequestDef }
 
 export const Events = {
@@ -385,6 +390,8 @@ export const Pushes = {
     favoritesContext: push(FavoritesContext),
     // Ctrl/Cmd+F: the find bar asks the renderer to focus its input.
     openFind: push(),
+    // The active tab's zoom, as a percent: pushed on every change and tab switch.
+    zoom: push(Schema.Number),
 } satisfies { readonly [K in keyof typeof PUSHES]: PushDef }
 
 export type RequestKey = keyof typeof Requests

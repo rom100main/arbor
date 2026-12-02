@@ -12,6 +12,7 @@ import { NavigationPopup } from "./popups/Navigation/NavigationPopup"
 import { OmniboxPopup } from "./popups/Omnibox/OmniboxPopup"
 import { PermissionApp } from "./popups/Permissions/PermissionApp"
 import { RenameApp } from "./popups/Rename/RenameApp"
+import { ZoomPopup } from "./popups/Zoom/ZoomPopup"
 import { MainShell } from "./shell/MainShell"
 
 import "./base.css"
@@ -33,6 +34,7 @@ export default function App() {
     if (appMode === "newtab") return <NewTabApp />
     if (appMode === "settings") return <SettingsApp />
     if (appMode === "find") return <FindBar />
+    if (appMode === "zoom") return <ZoomPopup />
     if (appMode === "navigation-popup") return <NavigationPopup />
     return <MainShell />
 }
@@ -49,6 +51,7 @@ type AppMode =
     | "history"
     | "newtab"
     | "find"
+    | "zoom"
     | "navigation-popup"
 
 const getAppMode = (): AppMode => {
@@ -64,6 +67,7 @@ const getAppMode = (): AppMode => {
     if (searchParams.has("favorites")) return "favorites"
     if (searchParams.has("permission")) return "permission"
     if (searchParams.has("find")) return "find"
+    if (searchParams.has("zoom")) return "zoom"
     if (searchParams.has("navigation-popup")) return "navigation-popup"
     return "main"
 }

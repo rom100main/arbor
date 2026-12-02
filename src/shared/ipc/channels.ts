@@ -68,6 +68,10 @@ export const REQUESTS = {
 
     findSearch: "arbor:find:search",
     findStep: "arbor:find:step",
+
+    zoomIn: "arbor:zoom:in",
+    zoomOut: "arbor:zoom:out",
+    zoomReset: "arbor:zoom:reset",
 } as const
 
 /** Renderer tells main, no answer. */
@@ -129,9 +133,12 @@ export const PUSHES = {
     favorites: "arbor:favorites:changed",
     favoritesContext: "arbor:favorites:context",
     openFind: "arbor:find:open",
+    zoom: "arbor:zoom:changed",
 } as const
 
 /** Private messages from tab preloads to the owning webContents. */
 export const TAB_EVENTS = {
     scroll: "arbor:page:scroll",
+    /** A pinch on the page: 1 zooms in, -1 zooms out. */
+    zoom: "arbor:page:zoom",
 } as const
