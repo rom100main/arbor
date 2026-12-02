@@ -115,10 +115,6 @@
     font-weight: 600;
 }
 
-.tree-row.is-folder .tree-label {
-    color: var(--color-text-muted);
-}
-
 .tree-row:active:not(:has(button:active)) {
     scale: var(--press-scale);
     transition-duration: var(--motion), var(--press-duration);

@@ -106,7 +106,6 @@ export const FavoritesPopup = () => {
                             a.name.localeCompare(b.name)
                         }
                         rowClass={(node) => ({
-                            "is-folder": isFolder(node),
                             "is-protected": isProtectedFavoritesFolderId(node.id),
                         })}
                         leading={(node, collapsed) =>

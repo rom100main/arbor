@@ -18,6 +18,10 @@
     margin: 1px 0;
 }
 
+.favorites-tree .row-leading {
+    color: var(--color-text-muted);
+}
+
 .favorites-editor {
     display: flex;
     flex-shrink: 0;
