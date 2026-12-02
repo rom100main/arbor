@@ -7,7 +7,7 @@
         max-width var(--reveal-duration) var(--reveal-easing),
         padding-left var(--reveal-duration) var(--reveal-easing);
 
-    &:hover .tab-close {
+    &:hover :is(.tab-close, .tab-media) {
         opacity: 1;
     }
 
@@ -68,6 +68,7 @@
     background: transparent;
     border: none;
     border-radius: var(--radius-sm);
+    opacity: 0;
 
     &:hover {
         color: var(--color-text);
