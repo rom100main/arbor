@@ -237,6 +237,11 @@
     &:hover {
         text-decoration: underline;
     }
+
+    &:hover:not(:disabled),
+    &:active:not(:disabled) {
+        scale: 1;
+    }
 }
 
 .history-date-cell {
