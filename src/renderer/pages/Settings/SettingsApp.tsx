@@ -1,4 +1,4 @@
-import { For, Match, Show, Switch, createEffect, createMemo, createSignal, untrack } from "solid-js"
+import { For, Match, Show, Switch, createEffect, createSignal, untrack } from "solid-js"
 
 import {
     AUTO_HIBERNATION_MODES,
@@ -346,8 +346,7 @@ const SearchSection = () => {
 
     const [draft, setDraft] = createSignal(untrack(() => settings().searchTemplate))
     const [error, setError] = createSignal<string | null>(null)
-    const [filter, setFilter] = createSignal("")
-
+    let revision = 0
     // Another window (or a restored file) can change this underneath us.
     createEffect(
         () => settings().searchTemplate,
@@ -358,7 +357,10 @@ const SearchSection = () => {
     )
 
     const apply = async (): Promise<void> => {
+        const request = ++revision
         const reply = await window.arbor.setSettings({ searchTemplate: draft() })
+        // A later edit or suggestion makes this validation result obsolete.
+        if (request !== revision) return
         if (reply.ok) {
             setError(null)
             return
@@ -368,16 +370,9 @@ const SearchSection = () => {
         setError(reply.error.message)
     }
 
-    // Matching on the name is what makes typing narrow the list rather than hide the input's own value
-    const shown = createMemo(() => {
-        const needle = filter().trim().toLowerCase()
-        if (needle.length === 0) return SEARCH_ENGINES
-        return SEARCH_ENGINES.filter((engine) => engine.name.toLowerCase().includes(needle))
-    })
-
     const choose = (template: string): void => {
+        revision++
         setDraft(template)
-        setFilter("")
         setError(null)
         void window.arbor.setSettings({ searchTemplate: template })
     }
@@ -395,8 +390,8 @@ const SearchSection = () => {
                     autocomplete="off"
                     value={draft()}
                     onInput={(event) => {
+                        revision++
                         setDraft(event.currentTarget.value)
-                        setFilter(event.currentTarget.value)
                         setError(null)
                     }}
                     onChange={() => void apply()}
@@ -411,11 +406,22 @@ const SearchSection = () => {
                     <p class="settings-error">{error()}</p>
                 </Show>
                 <p class="settings-hint">
-                    <code>%s</code> is replaced with what your search query.
+                    <code>%s</code> is replaced with your search query.
                 </p>
             </div>
-            <div class="settings-suggestions">
-                <For each={shown()}>
+            <div
+                class="settings-suggestions"
+                onMouseDown={(event) => {
+                    // Keep the input focused until the suggestion is selected.
+                    if (
+                        event.button === 0 &&
+                        event.target instanceof Element &&
+                        event.target.closest("button")
+                    )
+                        event.preventDefault()
+                }}
+            >
+                <For each={SEARCH_ENGINES}>
                     {(engine) => (
                         <Button
                             type="button"
@@ -431,10 +437,7 @@ const SearchSection = () => {
                     )}
                 </For>
             </div>
-            <p class="settings-hint">
-                Anything else works: put <code>%s</code> anywhere in a search URL. Type a name to
-                narrow the suggestions, or paste a template straight in.
-            </p>
+            <p class="settings-hint">Choose a search engine above, or enter your own search URL.</p>
         </section>
     )
 }

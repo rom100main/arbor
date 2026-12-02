@@ -327,11 +327,6 @@
     }
 }
 
-.settings-suggestions-empty {
-    font-size: var(--font-size-md);
-    color: var(--color-text-muted);
-}
-
 .settings-option,
 .settings-wide-option {
     position: relative;
