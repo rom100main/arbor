@@ -11,3 +11,5 @@ export const SIDEBAR_COMPACT_WIDTH = 48
 export const TOOLBAR_HEIGHT = 44
 export const TITLEBAR_HEIGHT = 32
 export const REVEAL_EDGE = 16
+export const FRAME_INSET = 5
+export const FRAME_RADIUS = 12

@@ -30,25 +30,25 @@
 /* A visual mask follows the expanding sidebar, the native page keeps its bounds. */
 .sidebar-frame {
     position: absolute;
-    top: 5px;
-    bottom: max(var(--toolbar-inset), 5px);
+    top: var(--frame-inset);
+    bottom: max(var(--toolbar-inset), var(--frame-inset));
     left: 0;
     z-index: 1;
-    width: calc(var(--sidebar-compact-width) + 12px);
+    width: calc(var(--sidebar-compact-width) + var(--frame-radius));
     pointer-events: none;
     background: linear-gradient(
         to right,
-        transparent calc(100% - 17px),
-        var(--color-chrome-bg) calc(100% - 17px),
-        var(--color-chrome-bg) calc(100% - 12px),
-        transparent calc(100% - 12px)
+        transparent calc(100% - var(--frame-radius) - var(--frame-inset)),
+        var(--color-chrome-bg) calc(100% - var(--frame-radius) - var(--frame-inset)),
+        var(--color-chrome-bg) calc(100% - var(--frame-radius)),
+        transparent calc(100% - var(--frame-radius))
     );
     transition:
         width var(--reveal-duration) var(--reveal-easing),
         transform var(--reveal-duration) var(--reveal-easing);
 
     &.hidden {
-        width: calc(var(--sidebar-width) + 12px);
+        width: calc(var(--sidebar-width) + var(--frame-radius));
     }
 
     &.stowed {
@@ -56,33 +56,33 @@
     }
 
     &.expanded {
-        width: calc(var(--sidebar-width) + 12px);
+        width: calc(var(--sidebar-width) + var(--frame-radius));
     }
 
     &::before,
     &::after {
         position: absolute;
         right: 0;
-        width: 17px;
-        height: 12px;
+        width: calc(var(--frame-radius) + var(--frame-inset));
+        height: var(--frame-radius);
         content: "";
     }
 
     &::before {
         top: 0;
         background: radial-gradient(
-            circle at 17px 12px,
-            transparent 12px,
-            var(--color-chrome-bg) 12px
+            circle at calc(var(--frame-radius) + var(--frame-inset)) var(--frame-radius),
+            transparent var(--frame-radius),
+            var(--color-chrome-bg) var(--frame-radius)
         );
     }
 
     &::after {
         bottom: 0;
         background: radial-gradient(
-            circle at 17px 0,
-            transparent 12px,
-            var(--color-chrome-bg) 12px
+            circle at calc(var(--frame-radius) + var(--frame-inset)) 0,
+            transparent var(--frame-radius),
+            var(--color-chrome-bg) var(--frame-radius)
         );
     }
 }

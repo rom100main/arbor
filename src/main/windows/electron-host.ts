@@ -11,7 +11,12 @@ import {
     type Session,
 } from "electron"
 
-import { CHROME_COLORS, TITLEBAR_HEIGHT } from "../../shared/chrome-style"
+import {
+    CHROME_COLORS,
+    FRAME_INSET,
+    FRAME_RADIUS,
+    TITLEBAR_HEIGHT,
+} from "../../shared/chrome-style"
 import { containerPartition } from "../../shared/constants"
 import type { ContainerId } from "../../shared/protocol"
 import type { Settings } from "../../shared/settings"
@@ -155,12 +160,12 @@ export const makeWindowHost: Effect.Effect<
             if (win.isDestroyed()) return
             const { width, height } = win.getContentBounds()
             const insets = shell.insets()
-            const frame = fullscreen ? 0 : 5
+            const frame = fullscreen ? 0 : FRAME_INSET
             const leftFrame = insets.left > 0 ? 0 : frame
             const bottomFrame = insets.bottom > 0 ? 0 : frame
             for (const view of views.values()) {
                 if (!win.contentView.children.includes(view)) continue
-                view.setBorderRadius(fullscreen ? 0 : 12)
+                view.setBorderRadius(fullscreen ? 0 : FRAME_RADIUS)
                 view.setBounds({
                     x: insets.left + leftFrame,
                     y: frame,

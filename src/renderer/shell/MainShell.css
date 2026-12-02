@@ -8,6 +8,21 @@
     overflow: clip;
 }
 
+.page-frame {
+    position: absolute;
+    inset: var(--frame-inset) var(--frame-inset) var(--frame-bottom)
+        max(var(--frame-left), var(--frame-inset));
+    z-index: 3;
+    pointer-events: none;
+    border-radius: var(--frame-radius);
+    box-shadow:
+        0 0 0 1px var(--color-border),
+        var(--shadow-float);
+    transition:
+        left var(--reveal-duration) var(--reveal-easing),
+        bottom var(--reveal-duration) var(--reveal-easing);
+}
+
 .toolbar {
     position: absolute;
     right: 0;
@@ -29,42 +44,52 @@
 
 .toolbar-frame {
     position: absolute;
-    right: 5px;
-    bottom: calc(var(--toolbar-height) - 5px);
+    right: var(--frame-inset);
+    bottom: calc(var(--toolbar-height) - var(--frame-inset));
     left: var(--frame-left);
     z-index: 2;
-    height: 17px;
+    height: calc(var(--frame-radius) + var(--frame-inset));
     pointer-events: none;
-    background: linear-gradient(to bottom, transparent 12px, var(--color-chrome-bg) 12px);
+    background: linear-gradient(
+        to bottom,
+        transparent var(--frame-radius),
+        var(--color-chrome-bg) var(--frame-radius)
+    );
     transition:
         transform var(--reveal-duration) var(--reveal-easing),
         left var(--reveal-duration) var(--reveal-easing);
 
     &.stowed {
-        transform: translateY(calc(var(--toolbar-height) + 17px));
+        transform: translateY(
+            calc(var(--toolbar-height) + var(--frame-radius) + var(--frame-inset))
+        );
     }
 
     &::before,
     &::after {
         position: absolute;
         top: 0;
-        width: 12px;
-        height: 12px;
+        width: var(--frame-radius);
+        height: var(--frame-radius);
         content: "";
     }
 
     &::before {
         left: 0;
         background: radial-gradient(
-            circle at 12px 0,
-            transparent 12px,
-            var(--color-chrome-bg) 12px
+            circle at var(--frame-radius) 0,
+            transparent var(--frame-radius),
+            var(--color-chrome-bg) var(--frame-radius)
         );
     }
 
     &::after {
         right: 0;
-        background: radial-gradient(circle at 0 0, transparent 12px, var(--color-chrome-bg) 12px);
+        background: radial-gradient(
+            circle at 0 0,
+            transparent var(--frame-radius),
+            var(--color-chrome-bg) var(--frame-radius)
+        );
     }
 }
 
@@ -73,7 +98,7 @@
     top: 0;
     right: 0;
     left: 0;
-    z-index: 2;
+    z-index: 4;
     display: flex;
     align-items: center;
     justify-content: center;

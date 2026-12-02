@@ -1,6 +1,8 @@
 import { createEffect, createSignal, onCleanup } from "solid-js"
 
 import {
+    FRAME_INSET,
+    FRAME_RADIUS,
     SIDEBAR_COMPACT_WIDTH,
     SIDEBAR_WIDTH,
     TITLEBAR_HEIGHT,
@@ -216,6 +218,9 @@ export const MainShell = () => {
                 "--titlebar-height": `${TITLEBAR_HEIGHT}px`,
                 "--toolbar-inset": `${chromeInsets(settings(), fullscreen()).bottom}px`,
                 "--frame-left": `${sidebar.open() ? SIDEBAR_WIDTH : chromeInsets(settings(), fullscreen()).left}px`,
+                "--frame-bottom": `${toolbar.open() ? TOOLBAR_HEIGHT : Math.max(chromeInsets(settings(), fullscreen()).bottom, FRAME_INSET)}px`,
+                "--frame-inset": `${FRAME_INSET}px`,
+                "--frame-radius": `${FRAME_RADIUS}px`,
                 "--reveal-duration": `${REVEAL_MS}ms`,
             }}
             onMouseDown={onShellMouseDown}
@@ -225,6 +230,7 @@ export const MainShell = () => {
                 onConfirm={confirmCloseContainer}
                 onCancel={() => setConfirmClose(null)}
             />
+            {!fullscreen() && <div aria-hidden="true" class="page-frame" />}
             <section
                 aria-label="Title bar"
                 class={{
