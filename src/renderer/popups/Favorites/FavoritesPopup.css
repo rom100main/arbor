@@ -9,12 +9,13 @@
 .favorites-tree {
     flex: 1;
     min-height: 280px;
-    padding: 4px;
-    overflow-y: auto;
+    padding-top: 4px;
+    padding-bottom: 4px;
 }
 
 .favorites-tree .tree-row {
-    margin: 1px 2px;
+    padding-left: calc(8px + var(--depth, 0) * 14px);
+    margin: 1px 0;
 }
 
 .favorites-editor {
@@ -22,7 +23,7 @@
     flex-shrink: 0;
     flex-direction: column;
     gap: 8px;
-    padding: 10px;
+    padding: 8px;
 }
 
 .favorites-field {
@@ -31,12 +32,4 @@
     gap: 4px;
     font-size: var(--font-size-sm);
     color: var(--color-text-muted);
-}
-
-.favorites-footer {
-    display: flex;
-    flex-shrink: 0;
-    gap: 6px;
-    align-items: center;
-    padding: 8px 10px;
 }

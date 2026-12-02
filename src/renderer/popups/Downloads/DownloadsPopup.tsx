@@ -5,7 +5,7 @@ import type { DownloadInfo, DownloadsSnapshot } from "../../../shared/protocol"
 import { Button } from "../../common/Button/Button"
 import { EmptyState } from "../../common/EmptyState/EmptyState"
 import { Icon } from "../../common/Icon/Icon"
-import { PopupCard, PopupHeader } from "../../common/PopupCard/PopupCard"
+import { PopupCard, PopupHeader, popupContentHeight } from "../../common/PopupCard/PopupCard"
 import { ProgressBar } from "../../common/ProgressBar/ProgressBar"
 import { Tree } from "../../common/Tree/Tree"
 import { formatBytes, progressOf } from "../../common/url/progress"
@@ -136,7 +136,7 @@ export const DownloadsPopup = () => {
         () =>
             queueMicrotask(() => {
                 if (card) {
-                    window.arbor.downloadsSetPopupHeight(Math.min(card.scrollHeight + 12, 520))
+                    window.arbor.downloadsSetPopupHeight(popupContentHeight(card, 520))
                 }
             }),
     )
@@ -172,7 +172,7 @@ export const DownloadsPopup = () => {
                     when={items().length > 0}
                     fallback={<EmptyState>No downloads yet</EmptyState>}
                 >
-                    <div class="downloads-list">
+                    <div class="popup-list downloads-list">
                         <Tree
                             recoverFocus
                             flat

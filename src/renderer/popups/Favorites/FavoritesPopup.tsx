@@ -12,7 +12,12 @@ import { EmptyState } from "../../common/EmptyState/EmptyState"
 import { Favicon } from "../../common/Favicon/Favicon"
 import { Field } from "../../common/Field/Field"
 import { Icon } from "../../common/Icon/Icon"
-import { PopupCard, PopupFooter, PopupHeader } from "../../common/PopupCard/PopupCard"
+import {
+    PopupCard,
+    PopupFooter,
+    PopupHeader,
+    popupContentHeight,
+} from "../../common/PopupCard/PopupCard"
 import { initFavorites, useFavorites } from "../../common/store/favorites"
 import { Tree } from "../../common/Tree/Tree"
 
@@ -67,7 +72,7 @@ export const FavoritesPopup = () => {
         () =>
             queueMicrotask(() => {
                 if (card) {
-                    window.arbor.favoritesSetPopupHeight(Math.min(card.scrollHeight + 12, 720))
+                    window.arbor.favoritesSetPopupHeight(popupContentHeight(card, 720))
                 }
             }),
     )
@@ -87,7 +92,7 @@ export const FavoritesPopup = () => {
                 >
                     {(sel) => <FavoriteEditor node={sel()} />}
                 </Show>
-                <div class="favorites-tree">
+                <div class="popup-list favorites-tree">
                     <Tree
                         recoverFocus
                         nodes={nodes()}

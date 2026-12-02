@@ -14,8 +14,7 @@
 
 .downloads-list {
     max-height: 460px;
-    padding: 2px 8px;
-    overflow-y: auto;
+    padding-bottom: 8px;
 }
 
 .tree-row.download-row {
@@ -24,7 +23,7 @@
     gap: 8px;
     align-items: center;
     height: auto;
-    padding: 8px 10px;
+    padding: 8px 10px 8px 4px;
 
     &.completed {
         cursor: pointer;
