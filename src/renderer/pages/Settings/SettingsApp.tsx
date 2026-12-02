@@ -317,11 +317,6 @@ const ShortcutsSection = () => {
     return (
         <section>
             <h1>Shortcuts</h1>
-            <p class="settings-hint shortcuts-intro">
-                Standard editing and window shortcuts are available in the application menu and vary
-                by platform.
-                {isMac && " ⌃ is the Control key, used for switching tabs on macOS."}
-            </p>
             <For each={SHORTCUT_GROUPS}>
                 {(group) => (
                     <div class="settings-group shortcuts-group">

@@ -243,11 +243,6 @@
     max-width: 640px;
 }
 
-.shortcuts-intro {
-    max-width: 640px;
-    margin-bottom: 20px;
-}
-
 .shortcuts-list {
     display: flex;
     flex-direction: column;
