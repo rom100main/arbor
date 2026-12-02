@@ -8,6 +8,11 @@
     padding: 4px;
 }
 
+.omnibox-suggestions .suggestion-row.keyboard-focused {
+    background-color: var(--color-hover);
+    box-shadow: none;
+}
+
 .omnibox-popup-root {
     box-sizing: border-box;
     height: 100vh;
