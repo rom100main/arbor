@@ -104,14 +104,11 @@ export const createTree = <Id>(options: {
             setKeyboard(false)
             setFocused(() => id)
         },
-        move: (delta: number, wrap = false) => {
+        move: (delta: number) => {
             const rows = options.rows()
             if (!rows.length) return
             const current = rows.findIndex((row) => row.id === focused())
-            focus(
-                rows[current < 0 ? 0 : moveTreeIndex(current, delta, rows.length, wrap)]?.id ??
-                    null,
-            )
+            focus(rows[current < 0 ? 0 : moveTreeIndex(current, delta, rows.length)]?.id ?? null)
         },
         onMouseMove: (event: MouseEvent) => {
             if (event.movementX || event.movementY) setKeyboard(false)
@@ -142,17 +139,10 @@ export const treeAncestors = <Id>(
     return ancestors
 }
 
-/** Step through visible rows, a flat list can opt into wrapping. */
-export const moveTreeIndex = (
-    current: number,
-    delta: number,
-    count: number,
-    wrap = false,
-): number => {
+/** Step through visible rows, wrapping at either end. */
+const moveTreeIndex = (current: number, delta: number, count: number): number => {
     if (count <= 0) return 0
-    return wrap
-        ? (((current + delta) % count) + count) % count
-        : Math.max(0, Math.min(count - 1, current + delta))
+    return (((current + delta) % count) + count) % count
 }
 
 /** Interpret the same keyboard navigation for hierarchical and flat trees. */

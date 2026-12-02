@@ -51,7 +51,7 @@ export const OmniboxPopup = () => {
     }
     let tree: ReturnType<typeof createTree<string>> | undefined
     // Keyboard never leaves the omnibox input; the main window forwards it here.
-    window.arbor.onOmniboxMoveSelection((delta) => tree?.move(delta, true))
+    window.arbor.onOmniboxMoveSelection((delta) => tree?.move(delta))
     window.arbor.onOmniboxActivateSelected(() => activate(Number(tree?.focused() ?? 0)))
 
     createEffect(
