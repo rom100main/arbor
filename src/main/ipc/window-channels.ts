@@ -423,6 +423,13 @@ export const windowEvents = (ctx: WindowContext): EventHandlers<never> => {
         extensionsMenu: (request) => ctx.extensions.openMenu(request),
         permissionRespond: (allowed) => ctx.prompts.respond(allowed),
         shellRaise: (raised) => ctx.handle.raiseShell(raised),
+        shellFocusOmnibox: (_payload, sender) =>
+            Effect.gen(function* () {
+                const view = yield* activeView(ctx)
+                if (!view || view.webContents !== sender) return
+                yield* ctx.handle.focusShell
+                yield* pushes.push("focusOmnibox")
+            }),
         titlebarReveal: (open) => ctx.handle.setWindowButtons(open),
         findClose: () =>
             Effect.gen(function* () {

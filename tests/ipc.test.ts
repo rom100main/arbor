@@ -119,6 +119,7 @@ const quietEvents: EventHandlers<never> = {
     favoritesClose: () => Effect.void,
     favoritesSetPopupHeight: () => Effect.void,
     permissionRespond: () => Effect.void,
+    shellFocusOmnibox: () => Effect.void,
     shellRaise: (raised) => Effect.sync(() => eventsSeen.push(raised)),
     titlebarReveal: () => Effect.void,
     findClose: () => Effect.void,

@@ -41,6 +41,7 @@ export const NewTabApp = () => {
             }
         }
         setReady(true)
+        if (!settings().newTabShowSearchBar) window.arbor.shellFocusOmnibox()
     })()
     onCleanup(window.arbor.onFullscreen(setFullscreen))
 

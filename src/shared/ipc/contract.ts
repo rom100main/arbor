@@ -346,6 +346,8 @@ export const Events = {
     favoritesClose: event(),
     favoritesSetPopupHeight: event(Schema.Finite),
     permissionRespond: event(Schema.Boolean),
+    // A page asks for the shell's URL bar focus (the new-tab page, without a search bar).
+    shellFocusOmnibox: event(),
     // A revealed bar floats over the page, so the shell rises above it for as long as one is out.
     shellRaise: event(Schema.Boolean),
     // The native window buttons (traffic lights / window controls) follow the title bar.

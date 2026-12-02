@@ -115,6 +115,11 @@ export class WindowManager extends Context.Service<WindowManager, WindowManagerS
                 // Views change from the store's changes and from `ensureTabView`, one at a time.
                 const lock = yield* Semaphore.make(1)
 
+                const focusAddressBar = Effect.andThen(
+                    handle.focusShell,
+                    pushes.push("focusOmnibox"),
+                )
+
                 const loadInBackground = (view: ViewHandle, url: string) =>
                     Effect.forkIn(
                         handle
@@ -191,6 +196,10 @@ export class WindowManager extends Context.Service<WindowManager, WindowManagerS
                             }
                             yield* handle.show(yield* viewFor(active))
                             shown = active.id
+                            if (isNewTabUrl(active.url)) {
+                                const current = yield* settings.get
+                                if (!current.newTabShowSearchBar) yield* focusAddressBar
+                            }
                         }
                         // Loaded background tabs need a view even before they are selected.
                         for (const tab of state.tabs.values()) {
@@ -287,11 +296,6 @@ export class WindowManager extends Context.Service<WindowManager, WindowManagerS
 
                 // --- menu
 
-                const focusAddressBar = Effect.andThen(
-                    handle.focusShell,
-                    pushes.push("focusOmnibox"),
-                )
-
                 const historyStep = (step: HistoryStep) =>
                     Effect.gen(function* () {
                         const { activeTabId } = snapshot(yield* store.state)
@@ -306,10 +310,7 @@ export class WindowManager extends Context.Service<WindowManager, WindowManagerS
                         const { activeContainerId, activeTabId } = snapshot(state)
                         switch (action.kind) {
                             case "newTab":
-                                return Effect.andThen(
-                                    Effect.ignore(store.createTab()),
-                                    focusAddressBar,
-                                )
+                                return Effect.ignore(store.createTab())
                             case "newContainer":
                                 return Effect.ignore(store.createContainer())
                             case "focusAddressBar":

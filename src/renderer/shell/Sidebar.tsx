@@ -13,7 +13,7 @@ import {
 } from "../common/dnd"
 import { Favicon } from "../common/Favicon/Favicon"
 import { Icon } from "../common/Icon/Icon"
-import { requestOmniboxFocus, useTabTreeFocus } from "../common/store/focus"
+import { useTabTreeFocus } from "../common/store/focus"
 import { useSettings } from "../common/store/settings"
 import { useSnapshot } from "../common/store/snapshot"
 import { initTabMedia } from "../common/store/tab-media"
@@ -327,10 +327,7 @@ const TabPage = (props: {
                 type="button"
                 aria-label="New tab"
                 title="New tab"
-                onClick={async () => {
-                    await window.arbor.createTab({})
-                    requestOmniboxFocus()
-                }}
+                onClick={() => void window.arbor.createTab({})}
             >
                 <span class="row-leading" aria-hidden="true">
                     <Icon name="plus" size={14} />

@@ -96,6 +96,7 @@ export const EVENTS = {
     favoritesClose: "arbor:favorites:close",
     favoritesSetPopupHeight: "arbor:favorites:popup-height",
     permissionRespond: "arbor:permission:respond",
+    shellFocusOmnibox: "arbor:shell:focus-omnibox",
     shellRaise: "arbor:shell:raise",
     titlebarReveal: "arbor:titlebar:reveal",
     findClose: "arbor:find:close",
