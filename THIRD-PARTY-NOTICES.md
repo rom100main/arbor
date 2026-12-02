@@ -1610,7 +1610,7 @@ SOFTWARE.
 
 Used by:
 
-- `@tabler/icons` 3.53.0
+- `@tabler/icons` 3.55.0
 
 ```
 MIT License
@@ -1670,7 +1670,7 @@ SOFTWARE.
 
 Used by:
 
-- `effect` 4.1.7
+- `effect` 4.2.0
 
 ```
 MIT License
