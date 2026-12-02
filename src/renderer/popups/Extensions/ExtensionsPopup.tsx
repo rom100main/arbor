@@ -50,7 +50,8 @@ export const ExtensionsPopup = () => {
     const measure = (): void => {
         if (!card) return
         const overflow = actions ? actions.scrollHeight - actions.clientHeight : 0
-        const height = Math.min(card.scrollHeight + Math.max(0, overflow) + 12, 480)
+        const border = card.offsetHeight - card.clientHeight
+        const height = Math.min(card.scrollHeight + border + Math.max(0, overflow) + 12, 480)
         if (height === requestedHeight) return
         requestedHeight = height
         window.arbor.extensionsSetPopupHeight(height)
