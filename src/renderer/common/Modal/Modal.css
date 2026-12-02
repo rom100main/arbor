@@ -34,7 +34,7 @@
     padding: 14px;
     overflow: auto;
     background: var(--color-surface);
-    border: 1px solid transparent;
+    border: 1px solid var(--color-border);
     border-radius: var(--radius-xl);
     box-shadow: var(--shadow-modal);
 }
