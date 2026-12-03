@@ -127,7 +127,6 @@ export const OmniboxInput = (props: { tabId: TabId | null; url: string }) => {
                 }}
                 onFocus={(event) => {
                     event.currentTarget.select()
-                    sendQuery(value())
                 }}
                 onBlur={hidePopup}
                 onKeyDown={onKeyDown}
