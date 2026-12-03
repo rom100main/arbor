@@ -39,10 +39,10 @@
     "devDependencies": {
         "@solidjs/vite-plugin": "^3.0.1",
         "@types/node": "^26.6.11",
-        "electron": "^45.5.0",
+        "electron": "^45.6.0",
         "electron-builder": "26.18.0",
         "generate-license-file": "^4.2.5",
-        "stylelint": "^18.1.0",
+        "stylelint": "^18.2.0",
         "stylelint-config-recess-order": "^7.10.2",
         "stylelint-config-standard": "^41.1.0",
         "typescript": "^7.0.2",
