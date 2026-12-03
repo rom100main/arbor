@@ -5,6 +5,80 @@ protocols:
       schemes:
           - http
           - https
+# Documents a browser can render:
+# the OS lists Arbor under "Open With", and a file the OS hands over opens as a file:// tab.
+# macOS: CFBundleDocumentTypes.
+# Windows: NSIS registry ProgIds.
+# Linux: MimeType entries in the .desktop file.
+fileAssociations:
+    - name: HTML Document
+      ext: [html, htm, xhtml]
+      role: Viewer
+      mimeType: text/html
+    - name: PDF Document
+      ext: pdf
+      role: Viewer
+      mimeType: application/pdf
+    - name: Plain Text File
+      ext: [txt, log]
+      role: Viewer
+      mimeType: text/plain
+    - name: Markdown File
+      ext: [md, markdown]
+      role: Viewer
+      mimeType: text/markdown
+    - name: CSV File
+      ext: csv
+      role: Viewer
+      mimeType: text/csv
+    - name: JSON File
+      ext: json
+      role: Viewer
+      mimeType: application/json
+    - name: XML File
+      ext: xml
+      role: Viewer
+      mimeType: application/xml
+    - name: CSS Stylesheet
+      ext: css
+      role: Viewer
+      mimeType: text/css
+    - name: JavaScript File
+      ext: [js, mjs]
+      role: Viewer
+      mimeType: text/javascript
+    - name: PNG Image
+      ext: [png, apng]
+      role: Viewer
+      mimeType: image/png
+    - name: JPEG Image
+      ext: [jpg, jpeg, jfif]
+      role: Viewer
+      mimeType: image/jpeg
+    - name: GIF Image
+      ext: gif
+      role: Viewer
+      mimeType: image/gif
+    - name: WebP Image
+      ext: webp
+      role: Viewer
+      mimeType: image/webp
+    - name: AVIF Image
+      ext: avif
+      role: Viewer
+      mimeType: image/avif
+    - name: SVG Image
+      ext: svg
+      role: Viewer
+      mimeType: image/svg+xml
+    - name: Bitmap Image
+      ext: bmp
+      role: Viewer
+      mimeType: image/bmp
+    - name: Icon File
+      ext: ico
+      role: Viewer
+      mimeType: image/vnd.microsoft.icon
 directories:
     output: release
 files:

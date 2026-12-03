@@ -243,6 +243,12 @@ export const makeWindowHost: Effect.Effect<
                     openChild(url, disposition)
                     return { action: "deny" }
                 })
+                // Every file:// navigation (a dropped file, a link on a local page) becomes a child tab.
+                webContents.on("will-navigate", (event, url) => {
+                    if (!url.startsWith("file://")) return
+                    event.preventDefault()
+                    openChild(url, "foreground-tab")
+                })
                 webContents.on("context-menu", (_event, params) => {
                     buildContextMenu(params, webContents, {
                         openLink: openChild,
@@ -362,7 +368,7 @@ export const makeWindowHost: Effect.Effect<
         Effect.acquireRelease(
             Effect.sync(() => {
                 const onRelaunch = (_event: unknown, commandLine: string[]): void => {
-                    Queue.offerUnsafe(queue, urlsFromCommandLine(commandLine))
+                    Queue.offerUnsafe(queue, urlsFromCommandLine(commandLine.slice(1)))
                 }
                 app.on("second-instance", onRelaunch)
                 const unsubscribe = subscribeOpenUrls((batch) => Queue.offerUnsafe(queue, batch))
