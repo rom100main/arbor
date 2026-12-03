@@ -198,18 +198,23 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
     let omniboxHeight = 12
     let lastQuery = ""
 
+    /** Transparent padding around the card inside the popup window (OmniboxPopup.css). */
+    const OMNIBOX_POPUP_PADDING = 6
+
     const placeOmnibox = (): void => {
         if (!alive(omnibox) || !omniboxAnchor) return
         const bounds = win.getContentBounds()
         omnibox.setBounds({
-            x: Math.round(bounds.x + omniboxAnchor.x),
+            // The card is inset by the popup padding:
+            // grow the window by the same amount so the card lines up with the URL bar / search bar edges.
+            x: Math.round(bounds.x + omniboxAnchor.x - OMNIBOX_POPUP_PADDING),
             y: Math.round(
                 bounds.y +
                     (omniboxAnchor.below
                         ? omniboxAnchor.y + (omniboxAnchor.height ?? 0) + POPUP_GAP
                         : omniboxAnchor.y - omniboxHeight - POPUP_GAP),
             ),
-            width: Math.round(omniboxAnchor.width),
+            width: Math.round(omniboxAnchor.width + OMNIBOX_POPUP_PADDING * 2),
             height: Math.round(omniboxHeight),
         })
     }

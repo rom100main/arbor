@@ -45,7 +45,7 @@ export const NewTabApp = () => {
     })()
     onCleanup(window.arbor.onFullscreen(setFullscreen))
 
-    let input: HTMLInputElement | undefined
+    let bar: HTMLLabelElement | undefined
 
     const background = (): string =>
         settings().newTabBackgroundKind === "image" && settings().newTabBackgroundImage
@@ -63,8 +63,10 @@ export const NewTabApp = () => {
     }
 
     const sendQuery = (query: string): void => {
-        if (!input) return
-        window.arbor.omniboxUpdate({ query, rect: rectFor(input) })
+        // Anchor on the whole visible bar, not just the input,
+        // so the popup matches the search bar's width.
+        if (!bar) return
+        window.arbor.omniboxUpdate({ query, rect: rectFor(bar) })
     }
 
     const hidePopup = (): void => {
@@ -146,10 +148,9 @@ export const NewTabApp = () => {
                 <div class="newtab-bg" style={{ background: background() }} />
                 <Show when={settings().newTabShowSearchBar}>
                     <div class="newtab-center">
-                        <label class="newtab-search" aria-label="Search">
+                        <label class="newtab-search" aria-label="Search" ref={(el) => (bar = el)}>
                             <Icon name="search" size={18} />
                             <input
-                                ref={(el) => (input = el)}
                                 class="newtab-input"
                                 type="text"
                                 spellcheck={false}
