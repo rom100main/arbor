@@ -92,6 +92,21 @@ export const displayTabLabel = (
 }
 
 /**
+ * A `file://` URL for a filesystem path, spelled the way `pathToFileURL` spells it.
+ * Exsit because runs in the renderer too and there it cannot use the Node API.
+ */
+export const fileUrlFromPath = (path: string): string => {
+    const slashes = path.replace(/\\/g, "/")
+    const encode = (value: string): string =>
+        encodeURI(value).replace(/\?/g, "%3F").replace(/#/g, "%23")
+    // A UNC path (`//server/share`) carries its host after `file://`.
+    if (slashes.startsWith("//")) return `file://${encode(slashes.slice(2))}`
+    // Any other path is rooted: `file:///...` (a Windows drive reads `file:///C:/...`).
+    const rooted = slashes.startsWith("/") ? slashes : `/${slashes}`
+    return `file://${encode(rooted)}`
+}
+
+/**
  * Resolve omnibox input to a navigable URL:
  * URL, host, or a search on the user's engine.
  * An unusable template falls back to the default engine rather than navigating nowhere,

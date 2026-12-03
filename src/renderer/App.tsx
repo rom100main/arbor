@@ -1,5 +1,6 @@
 import { POPUP_MOTION_MS } from "../shared/chrome-style"
 import { HISTORY_URL, INTERNAL_SCHEME, NEW_TAB_URL } from "../shared/settings"
+import { registerFileDrop } from "./common/file-drop"
 import { initSettings } from "./common/store/settings"
 import { HistoryApp } from "./pages/History/HistoryApp"
 import { NewTabApp } from "./pages/NewTab/NewTabApp"
@@ -19,6 +20,9 @@ import "./base.css"
 import "./common/Tree/TreeRow.css"
 
 document.documentElement.style.setProperty("--popup-motion-duration", `${POPUP_MOTION_MS}ms`)
+
+// Files dropped from the filesystem open as tabs, on the shell and internal pages alike.
+registerFileDrop()
 
 export default function App() {
     // Every mode shares one bootstrap: settings hydration also applies the theme.
