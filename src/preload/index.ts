@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer, type IpcRendererEvent } from "electron"
+import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from "electron"
 import { injectBrowserAction } from "electron-chrome-extensions/browser-action"
 
 import { EVENTS, PUSHES, REQUESTS } from "../shared/ipc/channels"
@@ -29,5 +29,11 @@ const pushes = Object.entries(PUSHES).map(([name, channel]): Method => [
         }
     },
 ])
+// Not a channel: a dropped File's path only the preload can read (`File.path` is not avalaible in Electron app).
+// Typed as the extra member beside `ArborApi` in arbor.d.ts.
+const fileBridge: Method = ["getPathForFile", (file: File): string => webUtils.getPathForFile(file)]
 
-contextBridge.exposeInMainWorld("arbor", Object.fromEntries([...requests, ...events, ...pushes]))
+contextBridge.exposeInMainWorld(
+    "arbor",
+    Object.fromEntries([...requests, ...events, ...pushes, fileBridge]),
+)
