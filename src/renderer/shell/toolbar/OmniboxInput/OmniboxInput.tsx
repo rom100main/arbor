@@ -34,6 +34,7 @@ export const OmniboxInput = (props: { tabId: TabId | null; url: string }) => {
 
     let input: HTMLInputElement | undefined
     let overlay: HTMLDivElement | undefined
+    let wrap: HTMLDivElement | undefined
 
     const syncScroll = (): void => {
         if (input && overlay) overlay.scrollLeft = input.scrollLeft
@@ -66,8 +67,10 @@ export const OmniboxInput = (props: { tabId: TabId | null; url: string }) => {
     window.arbor.onFocusOmnibox(requestOmniboxFocus)
 
     const sendQuery = (query: string): void => {
-        if (!input) return
-        const rect = restingRect(input)
+        // Anchor on the whole wrap so the popup spans the URL bar
+        // including the bookmark button, not just the text input.
+        if (!wrap) return
+        const rect = restingRect(wrap)
         window.arbor.omniboxUpdate({
             query,
             rect: { x: rect.x, y: rect.y, width: rect.width },
@@ -107,7 +110,7 @@ export const OmniboxInput = (props: { tabId: TabId | null; url: string }) => {
     const parts = () => urlDisplayParts(value())
 
     return (
-        <div class="omnibox-wrap">
+        <div class="omnibox-wrap" ref={(el) => (wrap = el)}>
             <div class="omnibox-overlay" ref={(el) => (overlay = el)} aria-hidden="true">
                 <span class={parts().host ? "omnibox-muted" : ""}>{parts().prefix}</span>
                 <span>{parts().host}</span>
