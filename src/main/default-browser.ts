@@ -1,14 +1,17 @@
 /**
  * Make Arbor the OS default browser, and report whether it already is.
  *
- * macOS and Windows go through Electron's `app.setAsDefaultProtocolClient`,
- * which speaks LaunchServices / the Windows registry for the `http` and `https` schemes
- * (the packaged app declares those schemes at build time in electron-builder.yml).
- *
- * Linux has no such API:
- * the default browser lives in the freedesktop `mimeapps.list` (`[Default Applications]`),
- * and `xdg-settings` is the portable way to write it.
- * We update both, best-effort.
+ * The claim covers the `http` and `https` schemes and HTML documents:
+ * - macOS and Windows go through Electron's `app.setAsDefaultProtocolClient`,
+ *   which speaks LaunchServices / the Windows registry for the schemes
+ *   (the packaged app declares those schemes at build time in electron-builder.yml).
+ *   HTML documents are file types, not schemes: macOS offers Arbor for them
+ *   through the declared document types (Info.plist) but has no API to claim them,
+ *   while Windows' per-user registry does (see below).
+ * - Linux has no such API:
+ *   the default browser lives in the freedesktop `mimeapps.list` (`[Default Applications]`),
+ *   and `xdg-settings` is the portable way to write it.
+ *   We update both, best-effort, including `text/html`.
  */
 
 import { execFileSync } from "node:child_process"
@@ -116,7 +119,8 @@ const isDefaultOnLinux = (): boolean => {
     const desktop = desktopEntryName()
     return (
         handlers["x-scheme-handler/http"] === desktop &&
-        handlers["x-scheme-handler/https"] === desktop
+        handlers["x-scheme-handler/https"] === desktop &&
+        handlers["text/html"] === desktop
     )
 }
 
@@ -135,23 +139,97 @@ const setDefaultOnLinux = (): boolean => {
     return isDefaultOnLinux()
 }
 
-/** Whether Arbor is currently the default browser for http and https. */
+/**
+ * Windows: HTML documents are file associations, not schemes,
+ * so `app.setAsDefaultProtocolClient` cannot claim them.
+ * The button writes the per-user registry itself:
+ * a ProgId that opens Arbor, and the `.html` / `.htm` class defaults pointing at it.
+ * Best-effort, like the Linux path:
+ * an explicit choice the user made in Windows' own settings keeps precedence.
+ */
+const HTML_PROG_ID = "ArborHTML"
+const HTML_EXTENSIONS = [".html", ".htm"] as const
+
+const reg = (args: readonly string[]): string => execFileSync("reg", args, { encoding: "utf8" })
+
+const setHtmlDefaultOnWindows = (): boolean => {
+    try {
+        const classes = "HKCU\\Software\\Classes"
+        const exe = app.getPath("exe")
+        reg([
+            "add",
+            `${classes}\\${HTML_PROG_ID}`,
+            "/ve",
+            "/t",
+            "REG_SZ",
+            "/d",
+            "Arbor HTML Document",
+            "/f",
+        ])
+        reg([
+            "add",
+            `${classes}\\${HTML_PROG_ID}\\DefaultIcon`,
+            "/ve",
+            "/t",
+            "REG_SZ",
+            "/d",
+            `"${exe}",0`,
+            "/f",
+        ])
+        reg([
+            "add",
+            `${classes}\\${HTML_PROG_ID}\\shell\\open\\command`,
+            "/ve",
+            "/t",
+            "REG_SZ",
+            "/d",
+            `"${exe}" "%1"`,
+            "/f",
+        ])
+        for (const ext of HTML_EXTENSIONS) {
+            reg(["add", `${classes}\\${ext}`, "/ve", "/t", "REG_SZ", "/d", HTML_PROG_ID, "/f"])
+        }
+        return true
+    } catch {
+        return false
+    }
+}
+
+const isHtmlDefaultOnWindows = (): boolean => {
+    try {
+        const classes = "HKCU\\Software\\Classes"
+        return HTML_EXTENSIONS.every((ext) =>
+            reg(["query", `${classes}\\${ext}`, "/ve"]).includes(HTML_PROG_ID),
+        )
+    } catch {
+        return false
+    }
+}
+
+/**
+ * Whether Arbor is currently the default browser for http and https,
+ * and for HTML documents where the OS lets an app claim them.
+ */
 export const getDefaultBrowserStatus = (): DefaultBrowserStatus => {
     const platform = process.platform
+    const schemes = BROWSER_SCHEMES.every((scheme) => app.isDefaultProtocolClient(scheme))
     const isDefault =
         platform === "linux"
             ? isDefaultOnLinux()
-            : BROWSER_SCHEMES.every((scheme) => app.isDefaultProtocolClient(scheme))
+            : platform === "win32"
+              ? schemes && isHtmlDefaultOnWindows()
+              : schemes
     return { isDefault, platform }
 }
 
 /**
- * Register Arbor as the default http(s) handler.
+ * Register Arbor as the default http(s) handler and HTML document handler.
  * Returns whether the OS accepted it and the check passes,
  * or false when registration failed.
  */
 export const setDefaultBrowser = (): boolean => {
     if (process.platform === "linux") return setDefaultOnLinux()
-    const ok = BROWSER_SCHEMES.every((scheme) => app.setAsDefaultProtocolClient(scheme))
-    return ok && getDefaultBrowserStatus().isDefault
+    const schemesOk = BROWSER_SCHEMES.every((scheme) => app.setAsDefaultProtocolClient(scheme))
+    const htmlOk = process.platform === "win32" ? setHtmlDefaultOnWindows() : true
+    return schemesOk && htmlOk && getDefaultBrowserStatus().isDefault
 }

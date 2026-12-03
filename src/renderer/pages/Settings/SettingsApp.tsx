@@ -874,9 +874,9 @@ const GeneralSection = () => {
             return "On macOS, clicking the button may open System Settings to confirm Arbor as the default browser."
         }
         if (platform === "linux") {
-            return "On Linux, Arbor must be installed with its .desktop file (the packaged AppImage) for the OS to offer it as a browser."
+            return "On Linux, Arbor must be installed with its .desktop file (the packaged AppImage) for the OS to offer it as a browser and for HTML files."
         }
-        return "On Windows, clicking the button registers Arbor for http and https links."
+        return "On Windows, clicking the button registers Arbor for http and https links and .html/.htm files."
     }
 
     return (
@@ -888,7 +888,7 @@ const GeneralSection = () => {
                     {status() === null
                         ? "Checking…"
                         : status()?.isDefault
-                          ? "Arbor is the default browser for http and https links."
+                          ? "Arbor is the default browser for http and https links and HTML files."
                           : "Arbor is not the default browser yet."}
                 </p>
                 <Button
