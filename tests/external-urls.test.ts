@@ -1,4 +1,8 @@
-import { describe, expect, it } from "vite-plus/test"
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test"
 
 import { isBrowserUrl, urlsFromCommandLine } from "../src/main/windows/external-urls"
 
@@ -16,7 +20,7 @@ describe("urlsFromCommandLine", () => {
     it("keeps browser URLs in order and drops everything else", () => {
         expect(
             urlsFromCommandLine([
-                "/Applications/Arbor.app/Contents/MacOS/Arbor",
+                "/no/such/arbor",
                 "--flag",
                 "https://example.com/a",
                 "arbor://settings",
@@ -30,5 +34,35 @@ describe("urlsFromCommandLine", () => {
             "https://example.com",
         ])
         expect(urlsFromCommandLine(["/usr/bin/arbor", "."])).toEqual([])
+    })
+})
+
+describe("urlsFromCommandLine with documents", () => {
+    let dir = ""
+    let document = ""
+
+    beforeEach(() => {
+        dir = mkdtempSync(join(tmpdir(), "arbor-external-urls-"))
+        document = join(dir, "notes.txt")
+        writeFileSync(document, "hello")
+    })
+
+    afterEach(() => {
+        rmSync(dir, { recursive: true, force: true })
+    })
+
+    it("turns a file the OS opened with Arbor into a file URL", () => {
+        expect(urlsFromCommandLine(["--flag", document])).toEqual([`file://${encodeURI(document)}`])
+    })
+
+    it("keeps browser URLs and documents in order", () => {
+        expect(urlsFromCommandLine([document, "https://example.com"])).toEqual([
+            `file://${encodeURI(document)}`,
+            "https://example.com",
+        ])
+    })
+
+    it("ignores absolute paths that do not exist", () => {
+        expect(urlsFromCommandLine(["/no/such/file.pdf"])).toEqual([])
     })
 })
