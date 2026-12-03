@@ -5,6 +5,34 @@ All notable changes will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.0] - 2026-12-03
+
+### Added
+
+- Zoom in, out and reset on pages
+- Auto hibernate setting to unload inactive tabs and save memory
+- Open local files in Arbor: drag and drop into the app, all file types Arbor can open are registered with the OS, and HTML files open by default in Arbor when it is set as the default browser
+- Extensions list popup openable via shortcut, navigable with the arrow keys, and resized when there are too many extensions
+- New shortcuts: toggle the popup, hibernate, close the popup with Escape, and move tabs and favorites
+- Shortcuts list page in settings
+- Mute and pause buttons on tabs
+- Right click on the back and forward buttons opens a popup with the session history
+- Tab scroll indicator on tabs in the sidebar tab tree, customizable in settings
+- Full url displayed greyed out in the omnibox
+- Downloads popup opens when a download starts
+- Opening a new tab focuses the search bar or the url bar
+
+### Changed
+
+- Redesign of the app
+- Settings pages reorganized
+- Arrow key navigation unified across lists and trees, always cycling
+- Old closed containers are automatically deleted at launch
+
+### Fixed
+
+- Settings search: removed the filter and not miss trigger errors the search logic
+
 ## [0.5.2] - 2026-11-29
 
 ### Fixed
