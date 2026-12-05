@@ -11,6 +11,11 @@ describe("parseMatchPattern", () => {
         expect(parseMatchPattern("not-a-pattern")).toBeNull()
         expect(parseMatchPattern("https://example.com")).toBeNull()
     })
+
+    it("accepts ws and wss schemes", () => {
+        expect(parseMatchPattern("ws://*/*")).not.toBeNull()
+        expect(parseMatchPattern("wss://*/*")).not.toBeNull()
+    })
 })
 
 describe("matchPatternCovers", () => {
@@ -58,6 +63,23 @@ describe("matchPatternCovers", () => {
             matchPatternCovers("https://example.com/foo/*", "https://example.com/foobar/*"),
         ).toBe(false)
     })
+
+    it("covers a requested trailing wildcard under a granted bare path (Proton VPN manifest)", () => {
+        // The Web Store ships host permissions without the /* suffix;
+        // Chromium's URLPattern::Contains strips the requested wildcard,
+        // so these grants cover the extension's runtime request.
+        expect(matchPatternCovers("https://*/", "https://*/*")).toBe(true)
+        expect(matchPatternCovers("https://*/", "https://account.proton.me/*")).toBe(true)
+        expect(matchPatternCovers("http://*/", "http://*/*")).toBe(true)
+        expect(matchPatternCovers("ftp://*/", "ftp://*/*")).toBe(true)
+        expect(matchPatternCovers("ws://*/", "ws://*/*")).toBe(true)
+        expect(matchPatternCovers("wss://*/", "wss://*/*")).toBe(true)
+    })
+
+    it("does not cover across schemes with bare-path grants", () => {
+        expect(matchPatternCovers("https://*/", "http://*/*")).toBe(false)
+        expect(matchPatternCovers("https://*/", "wss://*/*")).toBe(false)
+    })
 })
 
 describe("originsCoveredBy", () => {
@@ -65,5 +87,22 @@ describe("originsCoveredBy", () => {
         expect(
             originsCoveredBy(["https://*/*"], ["https://a.example/*", "http://b.example/*"]),
         ).toBe(false)
+    })
+
+    it("covers the Proton VPN popup request with its manifest grants", () => {
+        expect(
+            originsCoveredBy(
+                ["https://*/", "http://*/", "ftp://*/", "wss://*/", "ws://*/"],
+                [
+                    "http://*/*",
+                    "https://*/*",
+                    "ftp://*/*",
+                    "ws://*/*",
+                    "wss://*/*",
+                    "https://account.protonvpn.com/*",
+                    "https://account.proton.me/*",
+                ],
+            ),
+        ).toBe(true)
     })
 })

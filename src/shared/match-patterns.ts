@@ -19,7 +19,7 @@ export const parseMatchPattern = (pattern: string): MatchPattern | null => {
     if (pattern === "<all_urls>")
         return { scheme: "<all_urls>", host: "<all_urls>", path: "<all_urls>" }
 
-    const match = /^(\*|https?|file|ftp):\/\/([^/]+)(\/.*)$/.exec(pattern)
+    const match = /^(\*|https?|wss?|file|ftp):\/\/([^/]+)(\/.*)$/.exec(pattern)
     if (!match) return null
     return { scheme: match[1], host: match[2], path: match[3] }
 }
@@ -49,20 +49,20 @@ const hostCovers = (granted: string, requested: string): boolean => {
     return false
 }
 
+const stripTrailingWildcard = (path: string): string =>
+    path.endsWith("*") ? path.slice(0, -1) : path
+
 /** True when every path matching `requested` also matches `granted`. */
 const pathCovers = (granted: string, requested: string): boolean => {
+    const test = stripTrailingWildcard(requested)
     if (granted === "<all_urls>" || granted === "/*") return true
-    if (granted === requested) return true
+    if (granted === test) return true
     // `/prefix/*` covers anything under `/prefix/`, plus `/prefix` itself.
     if (granted.endsWith("/*")) {
         const prefix = granted.slice(0, -1) // keep trailing `/`
         const bare = granted.slice(0, -2)
-        if (requested === bare || requested === prefix) return true
-        if (requested.startsWith(prefix)) return true
-        // Requested narrower trailing-star under the same prefix:
-        // `/foo/*` under `/foo/bar/*` is not covered;
-        // `/foo/bar/*` under `/foo/*` is, handled by startsWith above.
-        if (requested.endsWith("/*") && requested.startsWith(prefix)) return true
+        if (test === bare || test === prefix) return true
+        if (test.startsWith(prefix)) return true
     }
     return false
 }
