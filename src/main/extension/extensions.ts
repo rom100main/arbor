@@ -127,10 +127,6 @@ const optionsUrlFor = (extension: Electron.Extension): string | null => {
     return new URL(page.replace(/^\/+/, ""), extension.url).href
 }
 
-/** Chrome-like UA for pages and extensions: Electron and Arbor tokens removed. */
-const chromeUserAgent = (ses: Session): string =>
-    ses.getUserAgent().replace(/\s(Electron|Arbor)\/\S+/g, "")
-
 export class Extensions extends Context.Service<Extensions, ExtensionsService>()(
     "arbor.Extensions",
 ) {
@@ -401,7 +397,6 @@ export class Extensions extends Context.Service<Extensions, ExtensionsService>()
                     if (sessions.has(ses)) return Effect.void
                     const ready = Latch.makeUnsafe(false)
                     sessions.set(ses, ready)
-                    ses.setUserAgent(chromeUserAgent(ses))
                     const library = libraryFor(ses)
 
                     // Re-anchor action popups above the toolbar button, at a readable minimum size.

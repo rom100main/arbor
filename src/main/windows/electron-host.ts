@@ -52,6 +52,10 @@ const windowBackground = (settings: Settings): string => {
 export const sessionForContainer = (containerId: ContainerId): Session =>
     session.fromPartition(containerPartition(containerId))
 
+/** Chrome-like UA for every web session: Electron and Arbor tokens removed. */
+const chromeUserAgent = (ses: Session): string =>
+    ses.getUserAgent().replace(/\s(Electron|Arbor)\/\S+/g, "")
+
 /** Electron rejects `loadURL` with an Error carrying Chromium's `errno`. */
 const errnoOf = Schema.decodeUnknownOption(Schema.Struct({ errno: Schema.Number }))
 
@@ -86,11 +90,14 @@ export const makeWindowHost: Effect.Effect<
     const adblock = yield* Adblock
     // arbor:// internal pages: their own session, so only they carry the preload bridge.
     registerInternalPages()
+    // The default session hosts the shell and extension popups: same Chrome-like UA as pages.
+    session.defaultSession.setUserAgent(chromeUserAgent(session.defaultSession))
 
-    /** A Container's session gets the extension stack before any page uses it. */
+    /** A Container's session gets the browser UA and the extension stack before any page uses it. */
     const sessionFor = (key: SessionKey): Effect.Effect<Session> => {
         if (key.kind === "internal") return Effect.succeed(internalSession())
         const partition = sessionForContainer(key.containerId)
+        partition.setUserAgent(chromeUserAgent(partition))
         return Effect.as(
             Effect.andThen(
                 extensions.install(partition),
