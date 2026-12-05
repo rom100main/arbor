@@ -127,13 +127,9 @@ const optionsUrlFor = (extension: Electron.Extension): string | null => {
     return new URL(page.replace(/^\/+/, ""), extension.url).href
 }
 
-/** Chrome-like UA for pages and extensions: Electron token removed, Arbor token kept. */
-const chromeUserAgent = (ses: Session): string => {
-    const raw = ses.getUserAgent()
-    const withoutElectron = raw.replace(/\sElectron\/\S+/, "")
-    if (/\sArbor\/\S+/.test(withoutElectron)) return withoutElectron
-    return raw.replace(/\sElectron\/\S+/, ` Arbor/${app.getVersion()}`)
-}
+/** Chrome-like UA for pages and extensions: Electron and Arbor tokens removed. */
+const chromeUserAgent = (ses: Session): string =>
+    ses.getUserAgent().replace(/\s(Electron|Arbor)\/\S+/g, "")
 
 export class Extensions extends Context.Service<Extensions, ExtensionsService>()(
     "arbor.Extensions",
