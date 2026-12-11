@@ -3,7 +3,7 @@
     "productName": "Arbor",
     "desktopName": "dev.arbor.app",
     "private": true,
-    "version": "1.0.0",
+    "version": "1.1.0",
     "description": "A desktop browser that keeps tabs as trees.",
     "author": "rom100main",
     "repository": "github:rom100main/arbor",

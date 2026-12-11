@@ -5,6 +5,22 @@ All notable changes will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-11
+
+### Added
+
+- `chrome.proxy` support, so VPN extensions can route the browser through a proxy
+- `chrome.webRequest.onAuthRequired`, so extensions can answer their proxy's authentication challenge instead of every tunneled request failing with 407
+- ArrowRight in the url bar fills the selected suggestion's URL into the bar, ready to edit
+- Enter on the current page's URL reloads it
+
+### Fixed
+
+- Extension toolbar icons set with an absolute `chrome-extension://` URL
+- `chrome.permissions.contains` answering both the callback and the promise call style
+- Match patterns: `ws` and `wss` schemes are parsed, and a trailing wildcard path is covered by the pattern it belongs to
+- The Arbor token is removed from the User-Agent of every session, including the shell and extension popups, so sites no longer flag the browser
+
 ## [1.0.0] - 2026-12-03
 
 ### Added
