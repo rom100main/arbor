@@ -34,6 +34,7 @@ import { makeConsent } from "./consent"
 import { parseManifest } from "./manifest"
 import { ExtensionProxy } from "./proxy"
 import { ExtensionStorage } from "./storage"
+import { ExtensionWebRequest } from "./web-request"
 
 /** `loadExtension` or `installChromeWebStore` rejected. `source` is a path, or the Web Store. */
 export class ExtensionLoadFailed extends Schema.TaggedError<ExtensionLoadFailed>()(
@@ -140,6 +141,7 @@ export class Extensions extends Context.Service<Extensions, ExtensionsService>()
             const currentWindow = yield* CurrentWindow
             const consent = yield* makeConsent
             const proxy = yield* ExtensionProxy
+            const webRequest = yield* ExtensionWebRequest
             const runPromise = yield* FiberSet.makeRuntimePromise()
             const run = yield* FiberSet.makeRuntime()
             const actions = makeActionInfo()
@@ -436,9 +438,10 @@ export class Extensions extends Context.Service<Extensions, ExtensionsService>()
                         })
                     }
 
-                    // chrome.proxy routes through the library's session router,
-                    // so its handlers are in place before any extension loads.
+                    // chrome.proxy and chrome.webRequest route through the library's session router,
+                    // so their handlers are in place before any extension loads.
                     return proxy.attach(ses, library).pipe(
+                        Effect.andThen(webRequest.attach(ses, library)),
                         Effect.andThen(storage.bind(ses)),
                         Effect.andThen(
                             Effect.sync(() => {

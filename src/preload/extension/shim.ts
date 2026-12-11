@@ -30,6 +30,10 @@
 // 6. `chrome.action.setIcon` accepts absolute chrome-extension:// URLs,
 //     but the library resolves icon paths strictly relative to the extension root.
 //     Wrap setIcon to rewrite this extension's absolute URLs to relative paths.
+// 7. Electron native `chrome.webRequest` binding never fires any event.
+//     Replace it: `onAuthRequired` answers proxy authentication challenges
+//     (main side: `ExtensionWebRequest`), the other events are stubs,
+//     exactly like the native ones.
 //
 
 import { contextBridge, ipcRenderer } from "electron"
@@ -365,6 +369,86 @@ const patchMainWorld = function patchMainWorld(
         try {
             Object.defineProperty(chromeApi, "proxy", {
                 value: proxyApi,
+                // Non-configurable: Chromium's native binding system lazily (re)creates native API objects
+                // when the extension first accesses them,
+                // which would overwrite this with its unimplemented native chrome.proxy.
+                configurable: false,
+                enumerable: true,
+                writable: false,
+            })
+        } catch {
+            // Non-configurable native binding on an uncloned chrome, leave it.
+        }
+
+        // `chrome.webRequest` over the library's router (main side: `ExtensionWebRequest`).
+        // Electron native binding accepts listeners on every event but never fires any.
+        // Only `onAuthRequired` is implemented (proxy authentication, always asyncBlocking),
+        // the other events are stubs exactly like the native ones, so registrations keep working.
+        const stubWebRequestEvent = (): unknown => ({
+            addListener: (): void => undefined,
+            removeListener: (): void => undefined,
+            hasListener: (): boolean => false,
+        })
+        const authRequiredEvent = (): unknown => {
+            const wrapped = new Map<
+                (details: unknown, respond: (response: unknown) => void) => void,
+                (details: unknown, requestId: unknown) => void
+            >()
+            return {
+                addListener: (
+                    callback: (details: unknown, respond: (response: unknown) => void) => void,
+                ): void => {
+                    const listener = (details: unknown, requestId: unknown): void => {
+                        callback(details, (response) => {
+                            void bridge.invoke(
+                                extensionId,
+                                "webRequest.authRespond",
+                                requestId,
+                                response,
+                            )
+                        })
+                    }
+                    wrapped.set(callback, listener)
+                    bridge.listen(extensionId, "webRequest.onAuthRequired", listener)
+                    void bridge.invoke(
+                        extensionId,
+                        "webRequest.listen",
+                        "webRequest.onAuthRequired",
+                    )
+                },
+                removeListener: (
+                    callback: (details: unknown, respond: (response: unknown) => void) => void,
+                ): void => {
+                    const listener = wrapped.get(callback)
+                    if (!listener) return
+                    wrapped.delete(callback)
+                    bridge.unlisten(extensionId, "webRequest.onAuthRequired", listener)
+                    void bridge.invoke(
+                        extensionId,
+                        "webRequest.unlisten",
+                        "webRequest.onAuthRequired",
+                    )
+                },
+                hasListener: (
+                    callback: (details: unknown, respond: (response: unknown) => void) => void,
+                ): boolean => wrapped.has(callback),
+            }
+        }
+        const webRequestApi: Record<string, unknown> = {
+            onAuthRequired: authRequiredEvent(),
+            onBeforeRequest: stubWebRequestEvent(),
+            onBeforeSendHeaders: stubWebRequestEvent(),
+            onSendHeaders: stubWebRequestEvent(),
+            onHeadersReceived: stubWebRequestEvent(),
+            onBeforeRedirect: stubWebRequestEvent(),
+            onResponseStarted: stubWebRequestEvent(),
+            onCompleted: stubWebRequestEvent(),
+            onErrorOccurred: stubWebRequestEvent(),
+        }
+        try {
+            Object.defineProperty(chromeApi, "webRequest", {
+                value: webRequestApi,
+                // Same lazy-native-recreation protection as chrome.proxy.
                 configurable: false,
                 enumerable: true,
                 writable: false,
@@ -453,10 +537,12 @@ const patchMainWorld = function patchMainWorld(
     // The crx `chrome.tabs`/`chrome.windows` read Arbor's mirrored store.
     // webextension-polyfill adopts the native `browser` global as-is when it is a plain object,
     // so its `browser.tabs.query` saw an empty tab list.
-    // Point those two namespaces at chrome's.
+    // `browser.proxy`/`browser.webRequest` are native bindings Electron does not implement,
+    // and extensions address them through the `browser` global,
+    // so those must point at the working chrome versions too, not stay native.
     // Other namespaces stay native (i18n, runtime, ...).
     if (chromeApi && browserApi) {
-        for (const key of ["tabs", "windows"]) {
+        for (const key of ["tabs", "windows", "proxy", "webRequest"]) {
             const chromeNs = chromeApi[key]
             if (chromeNs && browserApi[key] !== chromeNs) {
                 try {
