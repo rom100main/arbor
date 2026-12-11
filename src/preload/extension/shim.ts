@@ -13,7 +13,8 @@
 //     stub them so listeners don't throw (they never fire, which is expected for unsupported APIs).
 // 3. `permissions.contains({ origins })` in electron-chrome-extensions is exact-string equality,
 //     so a granted `https://*/*` does not cover `https://some.com/*` (Chrome does).
-//     Wrap `contains` to fall back to match-pattern subsumption.
+//     Wrap `contains` to fall back to match-pattern subsumption,
+//     answering both the callback and promise call styles like Chrome.
 // 4. electron-chrome-extensions ends its preload with `Object.freeze(chrome)`.
 //     A frozen `chrome` breaks lazy native APIs (`Failed to create API on Chrome object`)
 //     and polyfills that assign `chrome.contentScripts` / `chrome.scripting` etc.
@@ -227,29 +228,47 @@ const patchMainWorld = function patchMainWorld(
                 if (!Array.isArray(origins)) return []
                 return origins.filter((item): item is string => typeof item === "string")
             }
-            const wrapped = async (request: {
+            const coveredByRequest = async (request: {
                 permissions?: string[]
                 origins?: string[]
             }): Promise<boolean> => {
                 const raw = await Promise.resolve(
                     Reflect.apply(originalContains, permissions, [request]),
                 )
-                const covered =
-                    raw !== false || !request.origins?.length
-                        ? raw !== false
-                        : await (async (): Promise<boolean> => {
-                              const getAll = permissions.getAll
-                              if (typeof getAll !== "function") return false
-                              try {
-                                  const current = await Promise.resolve(
-                                      Reflect.apply(getAll, permissions, []),
-                                  )
-                                  return coveredBy(readOrigins(current), request.origins!)
-                              } catch {
-                                  return false
-                              }
-                          })()
-                return covered
+                return raw !== false || !request.origins?.length
+                    ? raw !== false
+                    : await (async (): Promise<boolean> => {
+                          const getAll = permissions.getAll
+                          if (typeof getAll !== "function") return false
+                          try {
+                              const current = await Promise.resolve(
+                                  Reflect.apply(getAll, permissions, []),
+                              )
+                              return coveredBy(readOrigins(current), request.origins!)
+                          } catch {
+                              return false
+                          }
+                      })()
+            }
+            // Chrome answers both call styles, the library's original does too.
+            const wrapped = (
+                request: {
+                    permissions?: string[]
+                    origins?: string[]
+                },
+                callback?: (result: boolean) => void,
+            ): unknown => {
+                if (typeof callback !== "function") return coveredByRequest(request)
+                void (async (): Promise<void> => {
+                    let covered = false
+                    try {
+                        covered = await coveredByRequest(request)
+                    } catch {
+                        covered = false
+                    }
+                    callback(covered)
+                })()
+                return undefined
             }
             try {
                 permissions.contains = wrapped
