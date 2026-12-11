@@ -26,6 +26,9 @@
 //     so extensions with the "proxy" permission can route the browser through a VPN.
 //     The extension id is captured once, before extension scripts run,
 //     so main-world code cannot invoke handlers as another extension.
+// 6. `chrome.action.setIcon` accepts absolute chrome-extension:// URLs,
+//     but the library resolves icon paths strictly relative to the extension root.
+//     Wrap setIcon to rewrite this extension's absolute URLs to relative paths.
 //
 
 import { contextBridge, ipcRenderer } from "electron"
@@ -93,11 +96,21 @@ const makeBridge = (): ProxyBridge => {
 
 const patchMainWorld = function patchMainWorld(
     coveredBy: OriginsCoveredBy,
-    bridge: ProxyBridge,
+    directBridge?: ProxyBridge,
 ): void {
     // globalThis is referenced inside the function body (never hoisted out):
     // this function is evaluated in the extension's main world.
-    const globals = globalThis as typeof globalThis & ExtensionGlobals
+    const globals = globalThis as typeof globalThis &
+        ExtensionGlobals & { arborCrxBridge?: ProxyBridge }
+
+    const bridge: ProxyBridge | undefined = directBridge ?? globals.arborCrxBridge
+    if (globals.arborCrxBridge) {
+        try {
+            delete globals.arborCrxBridge
+        } catch {
+            // Non-configurable, leave it, the id is the extension's own anyway.
+        }
+    }
 
     const unfreezeGlobal = (key: "chrome" | "browser"): void => {
         const value = globals[key]
@@ -108,7 +121,11 @@ const patchMainWorld = function patchMainWorld(
             const descriptor = Object.getOwnPropertyDescriptor(value, name)
             if (descriptor) {
                 try {
-                    Object.defineProperty(clone, name, descriptor)
+                    Object.defineProperty(clone, name, {
+                        ...descriptor,
+                        configurable: true,
+                        ...(descriptor.writable !== undefined ? { writable: true } : {}),
+                    })
                 } catch {
                     // Skip a single uncopyable property.
                 }
@@ -250,7 +267,7 @@ const patchMainWorld = function patchMainWorld(
     // before any extension script can swap `chrome.runtime`.
     const runtime = chromeApi?.runtime as { id?: unknown; lastError?: unknown } | undefined
     const extensionId = typeof runtime?.id === "string" ? runtime.id : null
-    if (chromeApi && runtime && extensionId && !chromeApi.proxy) {
+    if (chromeApi && runtime && extensionId && bridge) {
         const withLastError = (
             message: string | null,
             callback: (result?: unknown) => void,
@@ -329,14 +346,60 @@ const patchMainWorld = function patchMainWorld(
         try {
             Object.defineProperty(chromeApi, "proxy", {
                 value: proxyApi,
-                configurable: true,
+                configurable: false,
                 enumerable: true,
-                writable: true,
+                writable: false,
             })
         } catch {
-            // Frozen or sealed namespace; leave chrome.proxy missing.
+            // Non-configurable native binding on an uncloned chrome, leave it.
         }
     }
+
+    // `chrome.action.setIcon` accepts absolute chrome-extension:// URLs
+    // (Chrome resolves them against the extension root).
+    // The library resolves icon paths strictly relative to the extension root,
+    // so an absolute URL yields a nonexistent file and the toolbar icon 400s.
+    // Rewrite this extension's absolute URLs to relative paths.
+    const wrapSetIcon = (ns: ApiNamespace): void => {
+        if (!extensionId) return
+        const prefix = `chrome-extension://${extensionId}/`
+        const rewrite = (value: unknown): unknown => {
+            if (typeof value === "string") {
+                return value.startsWith(prefix) ? value.slice(prefix.length) : value
+            }
+            if (typeof value === "object" && value !== null) {
+                const mapped: Record<string, unknown> = {}
+                for (const [size, path] of Object.entries(value)) {
+                    mapped[size] =
+                        typeof path === "string" && path.startsWith(prefix)
+                            ? path.slice(prefix.length)
+                            : path
+                }
+                return mapped
+            }
+            return value
+        }
+        for (const key of ["action", "browserAction"]) {
+            const action = ns[key]
+            const setIcon = action?.setIcon
+            if (!action || typeof setIcon !== "function" || action.arborSetIconWrapped) continue
+            const wrapped = (details: Record<string, unknown>, ...rest: unknown[]): unknown =>
+                Reflect.apply(setIcon, action, [
+                    details && typeof details.path !== "undefined"
+                        ? { ...details, path: rewrite(details.path) }
+                        : details,
+                    ...rest,
+                ])
+            try {
+                action.setIcon = wrapped
+                action.arborSetIconWrapped = true
+            } catch {
+                // Frozen namespace; the absolute path reaches the library as-is.
+            }
+        }
+    }
+
+    if (chromeApi) wrapSetIcon(chromeApi)
 
     if (chromeApi && browserApi) {
         for (const key of Object.getOwnPropertyNames(chromeApi)) {
@@ -354,6 +417,7 @@ const patchMainWorld = function patchMainWorld(
             }
         }
         wrapPermissions(browserApi, chromeApi)
+        wrapSetIcon(browserApi)
     }
 
     // Electron's partial browser.tabs may lack create, fall back to chrome's.
@@ -395,20 +459,30 @@ const patchMainWorld = function patchMainWorld(
     }
 }
 
+// This preload also runs in regular web pages (content scripts),
+// where an exposed bridge would let page scripts invoke extension handlers,
+// so only extension contexts (service workers, extension pages) get it.
+const isExtensionContext =
+    process.type === "service-worker" ||
+    (typeof location !== "undefined" && location.href.startsWith("chrome-extension://"))
+
 if ("executeInMainWorld" in contextBridge) {
     // Sandboxed preload world: patch the world the extension script runs in.
     // Never let a patch failure take down the whole preload (MV3 SW registration).
     try {
+        if (isExtensionContext) {
+            contextBridge.exposeInMainWorld("arborCrxBridge", makeBridge())
+        }
         contextBridge.executeInMainWorld({
             func: patchMainWorld,
-            args: [originsCoveredBy, makeBridge()],
+            args: [originsCoveredBy],
         })
     } catch (error) {
         console.error("[arbor] extension-shim executeInMainWorld failed:", error)
     }
 } else {
     try {
-        patchMainWorld(originsCoveredBy, makeBridge())
+        patchMainWorld(originsCoveredBy, isExtensionContext ? makeBridge() : undefined)
     } catch (error) {
         console.error("[arbor] extension-shim patch failed:", error)
     }
