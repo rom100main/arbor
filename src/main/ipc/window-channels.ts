@@ -64,6 +64,17 @@ const navHistory = (ctx: WindowContext, tabId: TabId, step: HistoryStep): Effect
     return view ? ctx.handle.history(view, step) : Effect.void
 }
 
+/** Whether two URLs name the same page, however they are spelled (`https://a.b` vs `https://a.b/`). */
+const sameUrl = (a: string | undefined, b: string): boolean => {
+    if (a === undefined) return false
+    if (a === b) return true
+    try {
+        return new URL(a).href === new URL(b).href
+    } catch {
+        return false
+    }
+}
+
 /** The active tab's view, if it has one. */
 const activeView = (ctx: WindowContext): Effect.Effect<ViewHandle | undefined> =>
     Effect.map(ctx.store.state, (state) => {
@@ -304,14 +315,20 @@ export const windowEvents = (ctx: WindowContext): EventHandlers<never> => {
                     else yield* store.createTab(favorite.url).pipe(Effect.ignore)
                 }
             } else if (payload.query.trim().length > 0) {
-                const { activeTabId } = snapshot(yield* store.state)
+                const state = yield* store.state
+                const { activeTabId } = snapshot(state)
                 if (activeTabId !== null) {
                     const { searchTemplate } = yield* settings.get
                     const target = omniboxTarget(
                         payload.query,
                         searchTemplate || DEFAULT_SEARCH_TEMPLATE,
                     )
-                    yield* ctx.navigate(activeTabId, target)
+                    // Enter on the page's own URL reloads it, as in any browser's address bar.
+                    if (sameUrl(state.tabs.get(activeTabId)?.url, target)) {
+                        yield* navHistory(ctx, activeTabId, "reload")
+                    } else {
+                        yield* ctx.navigate(activeTabId, target)
+                    }
                 }
             }
             overlays.hideOmnibox()
