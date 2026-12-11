@@ -21,9 +21,14 @@
 //     which fails MV3 service-worker registration.
 //     Replace the frozen globals with unfrozen clones before anything else.
 //     Namespaces are shared by reference, so IPC still works.
+// 5. Electron has no `chrome.proxy`.
+//     Build it here over the library's own `crx-msg` router (main side: `ExtensionProxy`),
+//     so extensions with the "proxy" permission can route the browser through a VPN.
+//     The extension id is captured once, before extension scripts run,
+//     so main-world code cannot invoke handlers as another extension.
 //
 
-import { contextBridge } from "electron"
+import { contextBridge, ipcRenderer } from "electron"
 
 import { originsCoveredBy } from "../../shared/match-patterns"
 
@@ -39,7 +44,57 @@ type ExtensionGlobals = {
 }
 type OriginsCoveredBy = (granted: readonly string[], requested: readonly string[]) => boolean
 
-const patchMainWorld = function patchMainWorld(coveredBy: OriginsCoveredBy): void {
+/** The library's router, as reached from an extension context. */
+type ProxyBridge = {
+    readonly invoke: (extensionId: string, fnName: string, ...args: unknown[]) => Promise<unknown>
+    readonly listen: (
+        extensionId: string,
+        eventName: string,
+        callback: (...args: unknown[]) => void,
+    ) => void
+    readonly unlisten: (
+        extensionId: string,
+        eventName: string,
+        callback: (...args: unknown[]) => void,
+    ) => void
+}
+
+// ipcRenderer wrappers keep their own per-callback listener references,
+// so removeListener removes what addListener added.
+const makeBridge = (): ProxyBridge => {
+    const wrappers = new Map<
+        string,
+        Map<(...args: unknown[]) => void, (event: unknown, ...args: unknown[]) => void>
+    >()
+    return {
+        invoke: (extensionId, fnName, ...args) =>
+            ipcRenderer.invoke("crx-msg", extensionId, fnName, ...args),
+        listen: (extensionId, eventName, callback) => {
+            ipcRenderer.send("crx-add-listener", extensionId, eventName)
+            const wrapper = (_event: unknown, ...args: unknown[]) => callback(...args)
+            let byCallback = wrappers.get(eventName)
+            if (!byCallback) {
+                byCallback = new Map()
+                wrappers.set(eventName, byCallback)
+            }
+            byCallback.set(callback, wrapper)
+            ipcRenderer.on(`crx-${eventName}`, wrapper)
+        },
+        unlisten: (extensionId, eventName, callback) => {
+            ipcRenderer.send("crx-remove-listener", extensionId, eventName)
+            const wrapper = wrappers.get(eventName)?.get(callback)
+            if (wrapper) {
+                ipcRenderer.removeListener(`crx-${eventName}`, wrapper)
+                wrappers.get(eventName)?.delete(callback)
+            }
+        },
+    }
+}
+
+const patchMainWorld = function patchMainWorld(
+    coveredBy: OriginsCoveredBy,
+    bridge: ProxyBridge,
+): void {
     // globalThis is referenced inside the function body (never hoisted out):
     // this function is evaluated in the extension's main world.
     const globals = globalThis as typeof globalThis & ExtensionGlobals
@@ -190,6 +245,99 @@ const patchMainWorld = function patchMainWorld(coveredBy: OriginsCoveredBy): voi
 
     if (chromeApi) wrapPermissions(chromeApi)
 
+    // `chrome.proxy` over the library's router.
+    // The id is captured now, during preload,
+    // before any extension script can swap `chrome.runtime`.
+    const runtime = chromeApi?.runtime as { id?: unknown; lastError?: unknown } | undefined
+    const extensionId = typeof runtime?.id === "string" ? runtime.id : null
+    if (chromeApi && runtime && extensionId && !chromeApi.proxy) {
+        const withLastError = (
+            message: string | null,
+            callback: (result?: unknown) => void,
+            result?: unknown,
+        ): void => {
+            if (!callback) return
+            if (message !== null) {
+                try {
+                    runtime.lastError = { message }
+                } catch {
+                    // Non-writable runtime, the error is only logged then.
+                }
+            }
+            try {
+                callback(result)
+            } finally {
+                if (message !== null) {
+                    try {
+                        delete runtime.lastError
+                    } catch {
+                        // Leave it, the next API call overwrites it.
+                    }
+                }
+            }
+        }
+        const invokeSetting = (
+            fnName: string,
+            details: unknown,
+            callback?: (result?: unknown) => void,
+        ): void => {
+            void (async (): Promise<void> => {
+                let message: string | null = null
+                let result: unknown
+                try {
+                    result = await bridge.invoke(extensionId, fnName, details)
+                } catch (error) {
+                    message =
+                        typeof error === "object" && error !== null && "message" in error
+                            ? String(error.message)
+                            : "Proxy settings call failed"
+                }
+                try {
+                    withLastError(message, callback ?? (() => undefined), result)
+                } catch {
+                    // An extension callback throwing is the extension's error, not ours.
+                }
+            })()
+        }
+        const crxEvent = (eventName: string): unknown => {
+            const listeners = new Set<(...args: unknown[]) => void>()
+            return {
+                addListener: (callback: (...args: unknown[]) => void): void => {
+                    listeners.add(callback)
+                    bridge.listen(extensionId, eventName, callback)
+                },
+                removeListener: (callback: (...args: unknown[]) => void): void => {
+                    listeners.delete(callback)
+                    bridge.unlisten(extensionId, eventName, callback)
+                },
+                hasListener: (callback: (...args: unknown[]) => void): boolean =>
+                    listeners.has(callback),
+            }
+        }
+        const proxyApi: Record<string, unknown> = {
+            settings: {
+                set: (details: unknown, callback?: (result?: unknown) => void): void =>
+                    invokeSetting("proxy.settings.set", details, callback),
+                get: (details: unknown, callback?: (result?: unknown) => void): void =>
+                    invokeSetting("proxy.settings.get", details, callback),
+                clear: (details: unknown, callback?: (result?: unknown) => void): void =>
+                    invokeSetting("proxy.settings.clear", details, callback),
+                onChange: crxEvent("proxy.settings.onChange"),
+            },
+            onProxyError: crxEvent("proxy.onProxyError"),
+        }
+        try {
+            Object.defineProperty(chromeApi, "proxy", {
+                value: proxyApi,
+                configurable: true,
+                enumerable: true,
+                writable: true,
+            })
+        } catch {
+            // Frozen or sealed namespace; leave chrome.proxy missing.
+        }
+    }
+
     if (chromeApi && browserApi) {
         for (const key of Object.getOwnPropertyNames(chromeApi)) {
             if (browserApi[key] === undefined) {
@@ -251,13 +399,16 @@ if ("executeInMainWorld" in contextBridge) {
     // Sandboxed preload world: patch the world the extension script runs in.
     // Never let a patch failure take down the whole preload (MV3 SW registration).
     try {
-        contextBridge.executeInMainWorld({ func: patchMainWorld, args: [originsCoveredBy] })
+        contextBridge.executeInMainWorld({
+            func: patchMainWorld,
+            args: [originsCoveredBy, makeBridge()],
+        })
     } catch (error) {
         console.error("[arbor] extension-shim executeInMainWorld failed:", error)
     }
 } else {
     try {
-        patchMainWorld(originsCoveredBy)
+        patchMainWorld(originsCoveredBy, makeBridge())
     } catch (error) {
         console.error("[arbor] extension-shim patch failed:", error)
     }

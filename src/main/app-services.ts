@@ -7,6 +7,7 @@ import { Adblock } from "./adblock"
 import { Downloads } from "./downloads/downloads"
 import { Extensions } from "./extension/extensions"
 import { PermissionPrompts } from "./extension/prompts"
+import { ExtensionProxy } from "./extension/proxy"
 import { ExtensionStorage } from "./extension/storage"
 import { Favorites } from "./favorites/service"
 import { History } from "./history/service"
@@ -33,6 +34,7 @@ export const AppServices = (userData: string) => {
     }).pipe(Layer.provideMerge(base))
     const extensions = Extensions.layer.pipe(
         Layer.provideMerge(PermissionPrompts.modal),
+        Layer.provideMerge(ExtensionProxy.layer),
         Layer.provideMerge(updater),
     )
     const adblock = Adblock.layer({ cachePath: path.join(userData, "adblock", "engine.bin") }).pipe(

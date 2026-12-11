@@ -32,6 +32,7 @@ import { extensionShimPath, extensionStorageShimPath } from "../windows/paths"
 import { makeActionInfo, manifestFor } from "./action"
 import { makeConsent } from "./consent"
 import { parseManifest } from "./manifest"
+import { ExtensionProxy } from "./proxy"
 import { ExtensionStorage } from "./storage"
 
 /** `loadExtension` or `installChromeWebStore` rejected. `source` is a path, or the Web Store. */
@@ -138,6 +139,7 @@ export class Extensions extends Context.Service<Extensions, ExtensionsService>()
             const storage = yield* ExtensionStorage
             const currentWindow = yield* CurrentWindow
             const consent = yield* makeConsent
+            const proxy = yield* ExtensionProxy
             const runPromise = yield* FiberSet.makeRuntimePromise()
             const run = yield* FiberSet.makeRuntime()
             const actions = makeActionInfo()
@@ -189,6 +191,7 @@ export class Extensions extends Context.Service<Extensions, ExtensionsService>()
                         { concurrency: "unbounded", discard: true },
                     )
                     actions.forget(extensionId)
+                    yield* proxy.release(extensionId)
                     yield* storage.purge(extensionId)
                     yield* store.clearExtensionConsent(extensionId).pipe(Effect.ignore)
                     if (sourcePath) {
@@ -433,7 +436,10 @@ export class Extensions extends Context.Service<Extensions, ExtensionsService>()
                         })
                     }
 
-                    return storage.bind(ses).pipe(
+                    // chrome.proxy routes through the library's session router,
+                    // so its handlers are in place before any extension loads.
+                    return proxy.attach(ses, library).pipe(
+                        Effect.andThen(storage.bind(ses)),
                         Effect.andThen(
                             Effect.sync(() => {
                                 run(
