@@ -307,6 +307,9 @@ export const Events = {
     omniboxActivate: event(OmniboxActivation),
     omniboxMoveSelection: event(Delta),
     omniboxActivateSelected: event(),
+    omniboxFillSelected: event(),
+    // The popup answers with the URL of the suggestion it has selected.
+    omniboxFill: event(Schema.String),
     navigationPopupOpen: event(
         Schema.Struct({ tabId: TabId, direction: NavigationDirection, anchor: Anchor }),
     ),
@@ -376,6 +379,8 @@ export const Pushes = {
     omniboxQuery: push(Schema.String),
     omniboxMoveSelection: push(Delta),
     omniboxActivateSelected: push(),
+    omniboxFillSelected: push(),
+    omniboxFilled: push(Schema.String),
     omniboxActivated: push(),
     navigationPopup: push(NavigationPopup),
     renameTarget: push(RenameTarget),

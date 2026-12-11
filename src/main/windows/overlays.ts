@@ -112,7 +112,7 @@ export interface Overlays {
     readonly showOmnibox: (anchor: Anchor, query: string) => void
     readonly hideOmnibox: () => void
     readonly setOmniboxHeight: (height: number) => void
-    /** Whether the omnibox popup exists, so it can take Enter itself. */
+    /** Whether the omnibox popup is showing, so it can take Enter itself. */
     readonly omniboxOpen: () => boolean
     readonly showNavigationPopup: (anchor: Anchor, context: NavigationPopup) => void
     readonly closeNavigationPopup: () => void
@@ -790,7 +790,7 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
             omniboxHeight = clamp(Math.round(height), 0, OMNIBOX_MAX_HEIGHT)
             placeOmnibox()
         },
-        omniboxOpen: () => alive(omnibox),
+        omniboxOpen: () => alive(omnibox) && omnibox.isVisible(),
         showNavigationPopup,
         closeNavigationPopup,
         toggleExtensions,

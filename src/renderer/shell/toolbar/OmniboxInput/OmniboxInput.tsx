@@ -86,6 +86,11 @@ export const OmniboxInput = (props: { tabId: TabId | null; url: string }) => {
         setValue(props.url)
         input?.blur()
     })
+    // ArrowRight on a suggestion: the bar takes its URL, ready to be edited.
+    window.arbor.onOmniboxFilled((url) => {
+        setValue(url)
+        requestAnimationFrame(() => input?.setSelectionRange(url.length, url.length))
+    })
 
     const onKeyDown = (event: KeyboardEvent): void => {
         if (event.key === "Enter") {
@@ -104,6 +109,12 @@ export const OmniboxInput = (props: { tabId: TabId | null; url: string }) => {
             if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
             event.preventDefault()
             window.arbor.omniboxMoveSelection(event.key === "ArrowDown" ? 1 : -1)
+            return
+        }
+        if (event.key === "ArrowRight") {
+            if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
+            // No suggestion picked: the caret moves, as usual.
+            window.arbor.omniboxFillSelected()
         }
     }
 

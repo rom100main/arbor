@@ -12,6 +12,27 @@ export type Suggestion =
     | { kind: "history"; entry: HistoryEntry; score: number }
     | { kind: "favorite"; favorite: FavoriteNode; score: number }
 
+const URL_PATTERN = /^[a-z][a-z0-9+.-]*:/i
+const LIKE_URL_PATTERN = /^([a-z0-9-]+\.)+[a-z]{2,}(:\d+)?(\/.*)?$/i
+
+/** True when the raw omnibox input looks like a URL (scheme or bare host). */
+export const isUrlLike = (input: string): boolean => {
+    const trimmed = input.trim()
+    if (trimmed.length === 0) return false
+    return URL_PATTERN.test(trimmed) || LIKE_URL_PATTERN.test(trimmed)
+}
+
+/**
+ * The URL a suggestion stands for, or null when it has none:
+ * a search has no URL of its own, and neither has a favorites folder.
+ */
+export const suggestionUrl = (suggestion: Suggestion): string | null => {
+    if (suggestion.kind === "go") return isUrlLike(suggestion.query) ? suggestion.target : null
+    if (suggestion.kind === "history") return suggestion.entry.url
+    if (suggestion.kind === "favorite") return suggestion.favorite.url
+    return suggestion.tab.url
+}
+
 export const computeSuggestions = (
     snap: BrowserSnapshot | null,
     raw: string,

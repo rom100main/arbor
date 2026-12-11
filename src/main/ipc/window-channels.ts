@@ -376,6 +376,18 @@ export const windowEvents = (ctx: WindowContext): EventHandlers<never> => {
                     ? activateOmnibox({ kind: "go", query: fallback })
                     : Effect.void
             }),
+        // ArrowRight: the popup knows which suggestion is selected, so it answers with its URL.
+        omniboxFillSelected: () =>
+            Effect.suspend(() =>
+                overlays.omniboxOpen() ? pushes.push("omniboxFillSelected") : Effect.void,
+            ),
+        omniboxFill: (url) =>
+            Effect.gen(function* () {
+                // The bar now holds that URL: Enter must go there, not to the old query.
+                lastQuery = url
+                overlays.hideOmnibox()
+                yield* pushes.push("omniboxFilled", url)
+            }),
         // The rename modal renders in a transparent child window above the web view.
         openRenameModal: (target) =>
             Effect.gen(function* () {

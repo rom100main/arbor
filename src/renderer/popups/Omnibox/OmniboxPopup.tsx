@@ -8,7 +8,7 @@ import { initState, useSnapshot } from "../../common/store/snapshot"
 import { Tree } from "../../common/Tree/Tree"
 import type { createTree } from "../../common/Tree/tree-navigation"
 import { SuggestionRow } from "./SuggestionRow"
-import { computeSuggestions } from "./suggestions"
+import { computeSuggestions, suggestionUrl } from "./suggestions"
 
 import "./OmniboxPopup.css"
 
@@ -53,6 +53,16 @@ export const OmniboxPopup = () => {
     // Keyboard never leaves the omnibox input; the main window forwards it here.
     window.arbor.onOmniboxMoveSelection((delta) => tree?.move(delta))
     window.arbor.onOmniboxActivateSelected(() => activate(Number(tree?.focused() ?? 0)))
+    // ArrowRight in the URL bar:
+    // hand back the URL of the row the user picked,
+    // so the bar holds it and the user can edit it.
+    window.arbor.onOmniboxFillSelected(() => {
+        const focused = tree?.focused()
+        if (!tree?.keyboard() || focused === null || focused === undefined) return
+        const suggestion = suggestions()[Number(focused)]
+        const url = suggestion ? suggestionUrl(suggestion) : null
+        if (url !== null) window.arbor.omniboxFill(url)
+    })
 
     createEffect(
         () => query(),
