@@ -564,31 +564,31 @@ const patchMainWorld = function patchMainWorld(
     }
 }
 
-// This preload also runs in regular web pages (content scripts),
-// where an exposed bridge would let page scripts invoke extension handlers,
-// so only extension contexts (service workers, extension pages) get it.
+// Never patch ordinary web pages or third-party iframes:
+// mutating `window.close` or `window.chrome` in a page's main world breaks native-API integrity checks
+// (like Cloudflare Turnstile, Google BotGuard) and is only ever needed in extension contexts.
 const isExtensionContext =
     process.type === "service-worker" ||
     (typeof location !== "undefined" && location.href.startsWith("chrome-extension://"))
 
-if ("executeInMainWorld" in contextBridge) {
-    // Sandboxed preload world: patch the world the extension script runs in.
-    // Never let a patch failure take down the whole preload (MV3 SW registration).
-    try {
-        if (isExtensionContext) {
+if (isExtensionContext) {
+    if ("executeInMainWorld" in contextBridge) {
+        // Sandboxed preload world: patch the world the extension script runs in.
+        // Never let a patch failure take down the whole preload (MV3 SW registration).
+        try {
             contextBridge.exposeInMainWorld("arborCrxBridge", makeBridge())
+            contextBridge.executeInMainWorld({
+                func: patchMainWorld,
+                args: [originsCoveredBy],
+            })
+        } catch (error) {
+            console.error("[arbor] extension-shim executeInMainWorld failed:", error)
         }
-        contextBridge.executeInMainWorld({
-            func: patchMainWorld,
-            args: [originsCoveredBy],
-        })
-    } catch (error) {
-        console.error("[arbor] extension-shim executeInMainWorld failed:", error)
-    }
-} else {
-    try {
-        patchMainWorld(originsCoveredBy, isExtensionContext ? makeBridge() : undefined)
-    } catch (error) {
-        console.error("[arbor] extension-shim patch failed:", error)
+    } else {
+        try {
+            patchMainWorld(originsCoveredBy, makeBridge())
+        } catch (error) {
+            console.error("[arbor] extension-shim patch failed:", error)
+        }
     }
 }

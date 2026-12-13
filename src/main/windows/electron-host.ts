@@ -25,6 +25,7 @@ import { Downloads } from "../downloads/downloads"
 import { Extensions } from "../extension/extensions"
 import { IpcPush, makePusher } from "../ipc/router"
 import { SettingsStore } from "../settings"
+import { chromeUserAgent } from "../user-agent"
 import { buildContextMenu } from "./context-menu"
 import { initialLaunchUrls, subscribeOpenUrls, urlsFromCommandLine } from "./external-urls"
 import {
@@ -52,9 +53,16 @@ const windowBackground = (settings: Settings): string => {
 export const sessionForContainer = (containerId: ContainerId): Session =>
     session.fromPartition(containerPartition(containerId))
 
-/** Chrome-like UA for every web session: Electron and Arbor tokens removed. */
-const chromeUserAgent = (ses: Session): string =>
-    ses.getUserAgent().replace(/\s(Electron|Arbor)\/\S+/g, "")
+/**
+ * True when a `window.open` call expects a real popup window linked via `window.opener`
+ * (OAuth / "Sign in with Google" popups, payment windows, two-step `about:blank` popups).
+ * Plain `target="_blank"` and Cmd/Ctrl+Click open as Arbor child tabs instead.
+ */
+const isPopupWindow = (url: string, disposition: string, features: string): boolean =>
+    disposition === "new-window" ||
+    features.trim().length > 0 ||
+    url === "" ||
+    url === "about:blank"
 
 /** Electron rejects `loadURL` with an Error carrying Chromium's `errno`. */
 const errnoOf = Schema.decodeUnknownOption(Schema.Struct({ errno: Schema.Number }))
@@ -90,14 +98,21 @@ export const makeWindowHost: Effect.Effect<
     const adblock = yield* Adblock
     // arbor:// internal pages: their own session, so only they carry the preload bridge.
     registerInternalPages()
-    // The default session hosts the shell and extension popups: same Chrome-like UA as pages.
-    session.defaultSession.setUserAgent(chromeUserAgent(session.defaultSession))
+    // Reuse the normalized fallback UA set before app.whenReady()
+    // so main frames, subframes, Service Workers, Shared Workers, and popups all agree on the exact same UA.
+    const browserUserAgent = chromeUserAgent(app.userAgentFallback, app.getName(), app.getVersion())
+    app.userAgentFallback = browserUserAgent
+    session.defaultSession.setUserAgent(browserUserAgent)
+    const configuredSessions = new WeakSet<Session>()
 
     /** A Container's session gets the browser UA and the extension stack before any page uses it. */
     const sessionFor = (key: SessionKey): Effect.Effect<Session> => {
         if (key.kind === "internal") return Effect.succeed(internalSession())
         const partition = sessionForContainer(key.containerId)
-        partition.setUserAgent(chromeUserAgent(partition))
+        if (!configuredSessions.has(partition)) {
+            configuredSessions.add(partition)
+            partition.setUserAgent(browserUserAgent)
+        }
         return Effect.as(
             Effect.andThen(
                 extensions.install(partition),
@@ -163,22 +178,27 @@ export const makeWindowHost: Effect.Effect<
         const views = new Map<ViewHandle, WebContentsView>()
         const viewOf = (handle: ViewHandle): WebContentsView | undefined => views.get(handle)
 
-        const layoutViews = (): void => {
-            if (win.isDestroyed()) return
+        const viewBounds = (): Electron.Rectangle => {
             const { width, height } = win.getContentBounds()
             const insets = shell.insets()
             const frame = fullscreen ? 0 : FRAME_INSET
             const leftFrame = insets.left > 0 ? 0 : frame
             const bottomFrame = insets.bottom > 0 ? 0 : frame
+            return {
+                x: insets.left + leftFrame,
+                y: frame,
+                width: Math.max(0, width - insets.left - leftFrame - frame),
+                height: Math.max(0, height - insets.bottom - frame - bottomFrame),
+            }
+        }
+
+        const layoutViews = (): void => {
+            if (win.isDestroyed()) return
+            const bounds = viewBounds()
             for (const view of views.values()) {
                 if (!win.contentView.children.includes(view)) continue
                 view.setBorderRadius(fullscreen ? 0 : FRAME_RADIUS)
-                view.setBounds({
-                    x: insets.left + leftFrame,
-                    y: frame,
-                    width: Math.max(0, width - insets.left - leftFrame - frame),
-                    height: Math.max(0, height - insets.bottom - frame - bottomFrame),
-                })
+                view.setBounds(bounds)
             }
         }
 
@@ -235,6 +255,9 @@ export const makeWindowHost: Effect.Effect<
                     },
                 })
                 view.setBackgroundColor(windowBackground(settings))
+                // Give background views real viewport bounds before loadURL runs,
+                // so pages opened in background tabs do not load inside a 0x0 viewport.
+                if (!win.isDestroyed()) view.setBounds(viewBounds())
                 const { webContents } = view
                 const handle: ViewHandle = { tabId, sessionKey, webContents }
                 const openChild = (url: string, disposition: string): void =>
@@ -245,10 +268,36 @@ export const makeWindowHost: Effect.Effect<
                         // Background opens must not steal focus from the originating tab.
                         background: disposition === "background-tab",
                     })
-                // target=_blank, ctrl+click and window.open all become child tabs of the opener.
-                webContents.setWindowOpenHandler(({ url, disposition }) => {
+                // Script-opened popups (OAuth / "Sign in with Google", payment flows) stay real windows
+                // sharing the opener's Container session so `window.open()` and `window.opener` keep working.
+                // Plain target=_blank and ctrl+click become child tabs of the opener.
+                const handleWindowOpen = ({
+                    url,
+                    disposition,
+                    features,
+                }: Electron.HandlerDetails): Electron.WindowOpenHandlerResponse => {
+                    if (isPopupWindow(url, disposition, features)) {
+                        return {
+                            action: "allow",
+                            overrideBrowserWindowOptions: {
+                                backgroundColor: windowBackground(settings),
+                                autoHideMenuBar: true,
+                                webPreferences: {
+                                    session: webContents.session,
+                                    sandbox: true,
+                                    contextIsolation: true,
+                                    nodeIntegration: false,
+                                },
+                            },
+                        }
+                    }
                     openChild(url, disposition)
                     return { action: "deny" }
+                }
+                webContents.setWindowOpenHandler(handleWindowOpen)
+                webContents.on("did-create-window", (childWindow) => {
+                    childWindow.setMenuBarVisibility(false)
+                    childWindow.webContents.setWindowOpenHandler(handleWindowOpen)
                 })
                 // Every file:// navigation (a dropped file, a link on a local page) becomes a child tab.
                 webContents.on("will-navigate", (event, url) => {
@@ -319,6 +368,7 @@ export const makeWindowHost: Effect.Effect<
                     win.contentView.addChildView(view)
                     shell.restack()
                     layoutViews()
+                    if (win.isFocused()) view.webContents.focus()
                     yield* extensions.attachTab(win, view.webContents)
                 }),
             close: (target) =>

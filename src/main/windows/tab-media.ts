@@ -7,10 +7,10 @@ type MediaAction = "inspect" | "pause" | "resume"
 /** Runs in the page: it must not depend on variables or imports outside this function. */
 const mediaInFrame = (action: MediaAction): { playing: boolean; available: boolean } | void => {
     const key = Symbol.for("arbor.tabMedia")
-    const state: { last: HTMLMediaElement[] } = Reflect.get(globalThis, key) ?? { last: [] }
-    Reflect.set(globalThis, key, state)
+    const existing: { last: HTMLMediaElement[] } | undefined = Reflect.get(globalThis, key)
 
     if (action === "resume") {
+        if (!existing) return
         const play = async (item: HTMLMediaElement): Promise<void> => {
             try {
                 await item.play()
@@ -18,7 +18,7 @@ const mediaInFrame = (action: MediaAction): { playing: boolean; available: boole
                 // A page may reject playback, for example when the media is no longer available.
             }
         }
-        for (const item of state.last) {
+        for (const item of existing.last) {
             if (item.isConnected && item.paused && !item.ended) void play(item)
         }
         return
@@ -28,13 +28,18 @@ const mediaInFrame = (action: MediaAction): { playing: boolean; available: boole
         (item) => !item.paused && !item.ended,
     )
     // Remember only elements that have played, so resume does not start unrelated videos or ads.
-    if (playing.length > 0) state.last = playing
+    // Leave globalThis untouched on pages with no active media.
+    const last = (playing.length > 0 ? playing : (existing?.last ?? [])).filter(
+        (item) => item.isConnected && !item.ended,
+    )
+    if (last.length > 0) Reflect.set(globalThis, key, { last })
+    else if (existing) Reflect.deleteProperty(globalThis, key)
+
     if (action === "pause") {
         for (const item of playing) item.pause()
         return
     }
-    state.last = state.last.filter((item) => item.isConnected && !item.ended)
-    return { playing: playing.length > 0, available: state.last.length > 0 }
+    return { playing: playing.length > 0, available: last.length > 0 }
 }
 
 /** Live media controls for views; removed with the view, not written to the tab store. */
@@ -74,8 +79,9 @@ export class TabMediaController {
         contents.on("media-started-playing", refresh)
         contents.on("media-paused", refresh)
         contents.on("did-navigate", () => {
-            this.states.delete(tabId)
-            refresh()
+            // Clear stale playback state without injecting JS into newly navigated pages.
+            this.revisions.set(tabId, (this.revisions.get(tabId) ?? 0) + 1)
+            if (this.states.delete(tabId)) this.publish(this.snapshot())
         })
     }
 
@@ -107,7 +113,9 @@ export class TabMediaController {
             return await Promise.all(
                 contents.mainFrame.framesInSubtree.map(async (frame) => {
                     try {
-                        return await frame.executeJavaScript(script, true)
+                        // Only resume requires user activation (HTMLMediaElement.play).
+                        // Passive inspection must never synthesize a user gesture in the page.
+                        return await frame.executeJavaScript(script, action === "resume")
                     } catch {
                         // A frame may have navigated or disappeared while the action was running.
                         return null

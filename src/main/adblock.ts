@@ -42,6 +42,48 @@ export const matchesDisabledPattern = (patterns: readonly string[], url: string)
     }
 }
 
+/**
+ * Challenge verification endpoints that must never be blocked, CSP-rewritten,
+ * or cosmetically hidden by tracking/ad lists
+ * (otherwise Cloudflare Turnstile / Managed Challenges loop).
+ */
+export const isChallengeUrl = (url: string): boolean => {
+    try {
+        const { hostname, pathname } = new URL(url)
+        const host = hostname.toLowerCase()
+        if (host === "challenges.cloudflare.com" || host.endsWith(".challenges.cloudflare.com")) {
+            return true
+        }
+        return pathname.startsWith("/cdn-cgi/challenge-platform/")
+    } catch {
+        return false
+    }
+}
+
+/** Resolve the top-level document URL for a webRequest event so allowlists and `$domain=` rules see the page origin. */
+const requestPageUrl = (details: {
+    readonly webContents?: { readonly getURL?: () => string; readonly isDestroyed?: () => boolean }
+    readonly frame?: { readonly top?: { readonly url?: string } | null } | null
+    readonly referrer?: string
+    readonly initiatorOrigin?: string
+}): string => {
+    try {
+        const topUrl = details.frame?.top?.url
+        if (topUrl) return topUrl
+    } catch {
+        // Detached or cross-process frame.
+    }
+    try {
+        if (details.webContents && !details.webContents.isDestroyed?.()) {
+            const url = details.webContents.getURL?.()
+            if (url) return url
+        }
+    } catch {
+        // Destroyed webContents.
+    }
+    return details.referrer || details.initiatorOrigin || ""
+}
+
 export interface AdblockService {
     /** Hook a session's webRequest and cosmetic preload. Safe to call repeatedly for one session. */
     readonly attach: (ses: Session) => Effect.Effect<void>
@@ -96,27 +138,51 @@ const make = (options: AdblockOptions) =>
             details: Parameters<ElectronBlocker["onBeforeRequest"]>[0],
             callback: Parameters<ElectronBlocker["onBeforeRequest"]>[1],
         ): void => {
+            if (!enabled || !blocker || details.resourceType === "mainFrame") {
+                callback({})
+                return
+            }
+            const pageUrl = requestPageUrl(details)
             if (
-                !enabled ||
-                !blocker ||
-                details.resourceType === "mainFrame" ||
-                isDisabledSite(details.url)
+                isChallengeUrl(details.url) ||
+                isDisabledSite(details.url) ||
+                (pageUrl.length > 0 && (isChallengeUrl(pageUrl) || isDisabledSite(pageUrl)))
             ) {
                 callback({})
                 return
             }
-            blocker.onBeforeRequest(details, callback)
+            // Ghostery derives `sourceUrl` from `details.referrer`,
+            // backfill from the top-level document when Referrer-Policy
+            // or cross-origin iframes omit it so `$domain=` rules work.
+            const normalized =
+                !details.referrer && pageUrl.length > 0
+                    ? { ...details, referrer: pageUrl }
+                    : details
+            blocker.onBeforeRequest(normalized, callback)
         }
 
         const onHeadersReceived = (
             details: Parameters<ElectronBlocker["onHeadersReceived"]>[0],
             callback: Parameters<ElectronBlocker["onHeadersReceived"]>[1],
         ): void => {
-            if (!enabled || !blocker || isDisabledSite(details.url)) {
+            if (!enabled || !blocker) {
                 callback({})
                 return
             }
-            blocker.onHeadersReceived(details, callback)
+            const pageUrl = requestPageUrl(details)
+            if (
+                isChallengeUrl(details.url) ||
+                isDisabledSite(details.url) ||
+                (pageUrl.length > 0 && (isChallengeUrl(pageUrl) || isDisabledSite(pageUrl)))
+            ) {
+                callback({})
+                return
+            }
+            const normalized =
+                !details.referrer && pageUrl.length > 0
+                    ? { ...details, referrer: pageUrl }
+                    : details
+            blocker.onHeadersReceived(normalized, callback)
         }
 
         /**
@@ -137,7 +203,9 @@ const make = (options: AdblockOptions) =>
             if (ipcWired) return
             ipcWired = true
             ipcMain.handle(INJECT_CHANNEL, (event, url: string, msg) => {
-                if (!enabled || !blocker || isDisabledSite(url)) return Promise.resolve()
+                if (!enabled || !blocker || isChallengeUrl(url) || isDisabledSite(url)) {
+                    return Promise.resolve()
+                }
                 try {
                     const parsed = parse(url)
                     const hostname = parsed.hostname || ""
@@ -176,7 +244,10 @@ const make = (options: AdblockOptions) =>
                 if (!enabled || !blocker) return Promise.resolve(false)
                 const senderUrl =
                     typeof event.sender?.getURL === "function" ? event.sender.getURL() : ""
-                if (senderUrl.length > 0 && isDisabledSite(senderUrl)) {
+                if (
+                    senderUrl.length > 0 &&
+                    (isChallengeUrl(senderUrl) || isDisabledSite(senderUrl))
+                ) {
                     return Promise.resolve(false)
                 }
                 return blocker.onIsMutationObserverEnabled(event)

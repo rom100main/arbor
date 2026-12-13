@@ -8,6 +8,7 @@ import {
     closedContainerPartitions,
 } from "./persistence/container-partitions"
 import { AppRuntime } from "./runtime"
+import { chromeUserAgent } from "./user-agent"
 import { captureOpenUrlsEarly } from "./windows/external-urls"
 import { registerInternalScheme } from "./windows/internal-pages"
 import { WindowManager } from "./windows/window-manager"
@@ -20,7 +21,10 @@ import { WindowManager } from "./windows/window-manager"
 const run = (): void => {
     // Must precede app.whenReady():
     // arbor:// needs a real origin for the bundle's module script,
-    // and a link that starts Arbor can fire `open-url` before the app is ready.
+    // a link that starts Arbor can fire `open-url` before the app is ready,
+    // and `app.userAgentFallback` must be normalized before any session or worker starts
+    // so Service Workers / Shared Workers never leak Electron tokens.
+    app.userAgentFallback = chromeUserAgent(app.userAgentFallback, app.getName(), app.getVersion())
     registerInternalScheme()
     captureOpenUrlsEarly()
     filterBenignExtensionLoadWarnings()
