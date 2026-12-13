@@ -2,7 +2,7 @@ import { Context, Effect, Layer, Scope } from "effect"
 import type { Session } from "electron"
 import { describe, expect, it, vi } from "vite-plus/test"
 
-import { Adblock, matchesDisabledPattern } from "../src/main/adblock"
+import { Adblock, isChallengeUrl, matchesDisabledPattern } from "../src/main/adblock"
 import { SettingsStore } from "../src/main/settings"
 import { files } from "./support/memory-fs"
 
@@ -36,6 +36,7 @@ vi.mock("electron", () => ({
 const controls = vi.hoisted(() => ({ fetchResult: null as (() => Promise<unknown>) | null }))
 
 const fakeBlockerCalls: string[] = []
+const fakeBlockerDetails: unknown[] = []
 vi.mock("@ghostery/adblocker-electron", () => ({
     ElectronBlocker: {
         deserialize: (): never => {
@@ -47,9 +48,11 @@ vi.mock("@ghostery/adblocker-electron", () => ({
 }))
 
 type BeforeRequest = (details: unknown, callback: (response: unknown) => void) => void
+type HeadersReceived = (details: unknown, callback: (response: unknown) => void) => void
 
 class FakeSession {
     beforeRequest: BeforeRequest | null = null
+    headersReceived: HeadersReceived | null = null
     preloads: { type: string; filePath: string; excludeMatches?: readonly string[] }[] = []
 
     registerPreloadScript = (script: {
@@ -65,7 +68,9 @@ class FakeSession {
         onBeforeRequest: (_filter: unknown, listener: BeforeRequest): void => {
             this.beforeRequest = listener
         },
-        onHeadersReceived: (): void => undefined,
+        onHeadersReceived: (_filter: unknown, listener: HeadersReceived): void => {
+            this.headersReceived = listener
+        },
     }
 }
 
@@ -93,16 +98,20 @@ const stale = () =>
         files.clear()
         ipcHandlers.clear()
         fakeBlockerCalls.length = 0
+        fakeBlockerDetails.length = 0
         controls.fetchResult = null
     })
 
 /** A stub engine that records use. */
 const stubEngine = {
-    onBeforeRequest: (_details: unknown, callback: (response: unknown) => void): void => {
+    onBeforeRequest: (details: unknown, callback: (response: unknown) => void): void => {
         fakeBlockerCalls.push("beforeRequest")
+        fakeBlockerDetails.push(details)
         callback({})
     },
-    onHeadersReceived: (_details: unknown, callback: (response: unknown) => void): void => {
+    onHeadersReceived: (details: unknown, callback: (response: unknown) => void): void => {
+        fakeBlockerCalls.push("headersReceived")
+        fakeBlockerDetails.push(details)
         callback({})
     },
     getCosmeticsFilters: (): unknown => ({
@@ -257,12 +266,38 @@ describe("Adblock service", () => {
                 expect(replies).toEqual([{}])
                 expect(fakeBlockerCalls).toEqual([])
 
-                // Other sites still block.
+                // Third-party subresources loaded by a disabled tab are also skipped.
                 session.beforeRequest?.(
-                    { url: "https://other.com/ad.js", resourceType: "script" },
+                    {
+                        url: "https://cdn.thirdparty.test/script.js",
+                        resourceType: "script",
+                        webContents: {
+                            isDestroyed: () => false,
+                            getURL: () => "https://sub.example.com/page",
+                        },
+                    },
+                    (response) => void replies.push(response),
+                )
+                expect(replies).toEqual([{}, {}])
+                expect(fakeBlockerCalls).toEqual([])
+
+                // Other sites still block, and missing referrer is backfilled from the tab URL.
+                session.beforeRequest?.(
+                    {
+                        url: "https://other.com/ad.js",
+                        resourceType: "script",
+                        referrer: "",
+                        webContents: {
+                            isDestroyed: () => false,
+                            getURL: () => "https://news.test/article",
+                        },
+                    },
                     () => undefined,
                 )
                 expect(fakeBlockerCalls).toEqual(["beforeRequest"])
+                expect(fakeBlockerDetails[0]).toMatchObject({
+                    referrer: "https://news.test/article",
+                })
 
                 const insertCSS = vi.fn(() => Promise.resolve("key"))
                 const handler = ipcHandlers.get("@ghostery/adblocker/inject-cosmetic-filters")
@@ -278,6 +313,67 @@ describe("Adblock service", () => {
                 expect(insertCSS).not.toHaveBeenCalled()
             }),
         ))
+
+    it("never blocks, rewrites CSP, or injects cosmetics on Cloudflare challenge endpoints", () =>
+        runTest(
+            Effect.gen(function* () {
+                yield* stale()
+                controls.fetchResult = () => Promise.resolve(stubEngine)
+                const { adblock } = yield* open
+                yield* adblock.ready
+                const session = new FakeSession()
+                yield* adblock.attach(asSession(session))
+
+                const replies: unknown[] = []
+                session.beforeRequest?.(
+                    {
+                        url: "https://challenges.cloudflare.com/turnstile/v0/api.js",
+                        resourceType: "script",
+                    },
+                    (response) => void replies.push(response),
+                )
+                session.beforeRequest?.(
+                    {
+                        url: "https://protected.example/cdn-cgi/challenge-platform/h/b/orchestrate/chl_page/v1",
+                        resourceType: "script",
+                    },
+                    (response) => void replies.push(response),
+                )
+                session.headersReceived?.(
+                    {
+                        url: "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/turnstile/if/ov2",
+                        resourceType: "subFrame",
+                    },
+                    (response) => void replies.push(response),
+                )
+                expect(replies).toEqual([{}, {}, {}])
+                expect(fakeBlockerCalls).toEqual([])
+
+                const insertCSS = vi.fn(() => Promise.resolve("key"))
+                const handler = ipcHandlers.get("@ghostery/adblocker/inject-cosmetic-filters")
+                yield* Effect.promise(() =>
+                    Promise.resolve(
+                        handler?.(
+                            { frameId: 1, processId: 2, sender: { insertCSS } },
+                            "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/",
+                            undefined,
+                        ),
+                    ),
+                )
+                expect(insertCSS).not.toHaveBeenCalled()
+            }),
+        ))
+})
+
+describe("isChallengeUrl", () => {
+    it("matches Cloudflare Turnstile and challenge-platform URLs", () => {
+        expect(isChallengeUrl("https://challenges.cloudflare.com/turnstile/v0/api.js")).toBe(true)
+        expect(
+            isChallengeUrl("https://site.example/cdn-cgi/challenge-platform/h/g/scripts/jsd"),
+        ).toBe(true)
+        expect(isChallengeUrl("https://example.com/app.js")).toBe(false)
+        expect(isChallengeUrl("not a url")).toBe(false)
+    })
 })
 
 describe("matchesDisabledPattern", () => {

@@ -20,7 +20,15 @@ const mediaElement = (paused: boolean) => ({
 
 const frameWith = (elements: ReturnType<typeof mediaElement>[]) => {
     const context = createContext({ document: { querySelectorAll: () => elements } })
-    return { executeJavaScript: async (script: string) => runInContext(script, context) }
+    const calls: boolean[] = []
+    return {
+        context,
+        calls,
+        executeJavaScript: async (script: string, userGesture = false) => {
+            calls.push(userGesture)
+            return runInContext(script, context)
+        },
+    }
 }
 
 const contentsWith = (frames: ReturnType<typeof frameWith>[]) => {
@@ -42,11 +50,15 @@ describe("tab media", () => {
         const playing = mediaElement(false)
         const unrelated = mediaElement(true)
         const embedded = mediaElement(false)
-        const contents = contentsWith([frameWith([playing, unrelated]), frameWith([embedded])])
+        const mainFrame = frameWith([playing, unrelated])
+        const subFrame = frameWith([embedded])
+        const contents = contentsWith([mainFrame, subFrame])
         const media = new TabMediaController(() => {})
         media.attach("tab-a", contents)
         contents.emit("media-started-playing")
         await vi.waitFor(() => expect(media.snapshot()[0]?.playback).toBe("playing"))
+        // Passive inspection must not synthesize a user gesture.
+        expect(mainFrame.calls).toEqual([false])
 
         await media.togglePlayback("tab-a")
         expect(playing.paused).toBe(true)
@@ -56,6 +68,29 @@ describe("tab media", () => {
         expect(playing.paused).toBe(false)
         expect(embedded.paused).toBe(false)
         expect(unrelated.paused).toBe(true)
+        // Resume is the only action that passes userGesture: true.
+        expect(mainFrame.calls).toEqual([false, false, false, true, false])
+    })
+
+    it("clears state on navigation without executing JavaScript or polluting globalThis", async () => {
+        const frame = frameWith([mediaElement(false)])
+        const contents = contentsWith([frame])
+        const snapshots: unknown[] = []
+        const media = new TabMediaController((next) => snapshots.push(next))
+        media.attach("tab-a", contents)
+
+        // Fresh navigation on a silent page executes nothing in the page.
+        contents.emit("did-navigate")
+        expect(frame.calls).toEqual([])
+        expect(Object.getOwnPropertySymbols(frame.context)).toEqual([])
+
+        contents.emit("media-started-playing")
+        await vi.waitFor(() => expect(media.snapshot()).toHaveLength(1))
+        const callsBeforeNavigate = frame.calls.length
+        contents.emit("did-navigate")
+        expect(media.snapshot()).toEqual([])
+        expect(frame.calls).toHaveLength(callsBeforeNavigate)
+        expect(snapshots.at(-1)).toEqual([])
     })
 
     it("mutes the whole tab and discards live state when its view closes", async () => {
