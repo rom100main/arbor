@@ -5,6 +5,18 @@ All notable changes will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-12-13
+
+### Fixed
+
+- Google and Cloudflare captchas now resolve instead of looping forever
+- Ad blocking no longer breaks Cloudflare's challenge pages
+- Ad blocking rules aimed at a specific site now also cover the images, scripts and frames that site loads, and the per-site disable list applies to them too
+- Sign in with Google and other popup logins open in a real popup window, so the flow completes and the tab you started from is signed in
+- The User-Agent is now the same everywhere, background workers and popups included, with the Electron token gone and the Chrome version in Chrome's own reduced format, so sites no longer flag the browser
+- Tabs opened in the background now load properly instead of at zero size
+- Checking whether a tab is playing media no longer counts as a click on the page
+
 ## [1.1.0] - 2026-12-11
 
 ### Added
