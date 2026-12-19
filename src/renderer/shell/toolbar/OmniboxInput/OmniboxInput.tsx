@@ -17,24 +17,26 @@ const restingRect = (el: HTMLElement): DOMRect => {
 }
 
 export const OmniboxInput = (props: { tabId: TabId | null; url: string }) => {
+    let input: HTMLInputElement | undefined
+    let overlay: HTMLDivElement | undefined
+    let wrap: HTMLDivElement | undefined
+
     const [value, setValue] = createSignal(props.url)
-    // Follow the page URL unless the user is editing.
-    // A tab switch always shows the new tab's URL,
-    // even if the input happens to be focused
-    // (at startup nothing is being edited yet).
+    // Follow the page URL unless the user is actively editing in a focused shell.
+    // Clicking the native web view blurs the shell window without blurring the input,
+    // so `document.activeElement` stays on the input while the user browses the page.
+    // A tab switch always shows the new tab's URL, even while focused.
     createEffect(
         () => [props.tabId, props.url] as const,
         ([tabId, url], prev) => {
             const tabChanged = prev !== undefined && prev[0] !== tabId
-            if (tabChanged || document.activeElement?.classList.contains("omnibox") !== true) {
+            const editing = document.hasFocus() && document.activeElement === input
+            if (tabChanged || !editing) {
                 setValue(url)
+                if (!document.hasFocus() && document.activeElement === input) input?.blur()
             }
         },
     )
-
-    let input: HTMLInputElement | undefined
-    let overlay: HTMLDivElement | undefined
-    let wrap: HTMLDivElement | undefined
 
     const syncScroll = (): void => {
         if (input && overlay) overlay.scrollLeft = input.scrollLeft
