@@ -21,10 +21,9 @@ import { windowEvents, windowRequests, type WindowContext } from "../ipc/window-
 import { SettingsStore } from "../settings"
 import { closeEmptiesContainer } from "../state/close-reopen"
 import { keyboardMove } from "../state/moves"
-import { snapshot, type DomainState } from "../state/state"
+import { snapshot } from "../state/state"
 import { BrowserStore } from "../state/store"
 import { stepVisibleTab } from "../state/tab-order"
-import type { TabMeta } from "../state/tabs"
 import { Updater } from "../update/updater"
 import { autoHibernate } from "./auto-hibernate"
 import { CurrentWindow } from "./current-window"
@@ -42,24 +41,13 @@ import {
 import { internalFavicon, isInternalPageUrl } from "./internal-page-urls"
 import { menuModel, sameMenuModel } from "./menu"
 import { TabMediaController } from "./tab-media"
+import { committedUrl, metaFrom } from "./view-events"
 import { makeZoom } from "./zoom"
 
 export interface WindowManagerService {
     /** Open the main window and run it. Completes when the user closes it: the app then quits. */
     readonly start: Effect.Effect<void>
 }
-
-/** What a page event changes in its tab. */
-const metaFrom = (event: Exclude<ViewEvent, { kind: "openChild" | "zoomRequest" }>): TabMeta =>
-    event.kind === "title"
-        ? { title: event.title }
-        : event.kind === "navigated"
-          ? // Internal pages carry their own favicon: Chromium's `page-favicon-updated`
-            // is not guaranteed to fire on reload, so assign it here, not from that event.
-            { url: event.url, title: "", favicon: internalFavicon(event.url) ?? undefined }
-          : event.kind === "navigatedInPage"
-            ? { url: event.url }
-            : { favicon: event.favicon }
 
 export class WindowManager extends Context.Service<WindowManager, WindowManagerService>()(
     "arbor.WindowManager",
@@ -102,6 +90,23 @@ export class WindowManager extends Context.Service<WindowManager, WindowManagerS
                 const { overlays } = handle
 
                 const views = new Map<TabId, ViewHandle>()
+                const loadTokens = new WeakMap<ViewHandle, number>()
+                const syncCommittedUrl = (tabId: TabId, view: ViewHandle): Effect.Effect<void> => {
+                    if (view.webContents.isDestroyed() || view.webContents.isLoadingMainFrame()) {
+                        return Effect.void
+                    }
+                    const liveUrl = committedUrl(view.webContents)
+                    return liveUrl === null
+                        ? Effect.void
+                        : store.updateTabMeta(tabId, { url: liveUrl })
+                }
+                // Before the window closes its views and persistence flushes state.json,
+                // commit any live main-frame URL whose `did-navigate` event is still queued.
+                yield* Effect.addFinalizer(() =>
+                    Effect.forEach([...views], ([tabId, view]) => syncCommittedUrl(tabId, view), {
+                        discard: true,
+                    }),
+                )
                 const scrollPositions = new Map<TabId, number>()
                 const setScroll = (tabId: TabId, percent: number): void => {
                     if ((scrollPositions.get(tabId) ?? 0) === percent) return
@@ -133,19 +138,32 @@ export class WindowManager extends Context.Service<WindowManager, WindowManagerS
                     pushes,
                 })
 
-                const loadInBackground = (view: ViewHandle, url: string) =>
-                    Effect.forkIn(
-                        handle
-                            .load(view, url)
-                            .pipe(
-                                Effect.catchTag("LoadFailed", (error) =>
-                                    Effect.logDebug(
-                                        `Load failed url=${error.url} errno=${error.errno}`,
-                                    ),
+                const loadInBackground = (view: ViewHandle, url: string) => {
+                    const token = (loadTokens.get(view) ?? 0) + 1
+                    loadTokens.set(view, token)
+                    return Effect.forkIn(
+                        handle.load(view, url).pipe(
+                            Effect.andThen((outcome) => {
+                                // A load aborted without a replacement (download, 204, cancelled load)
+                                // leaves the previous page on screen: restore the tab's URL to match it.
+                                if (
+                                    outcome !== "aborted" ||
+                                    loadTokens.get(view) !== token ||
+                                    views.get(view.tabId) !== view
+                                ) {
+                                    return Effect.void
+                                }
+                                return syncCommittedUrl(view.tabId, view)
+                            }),
+                            Effect.catchTag("LoadFailed", (error) =>
+                                Effect.logDebug(
+                                    `Load failed url=${error.url} errno=${error.errno}`,
                                 ),
                             ),
+                        ),
                         scope,
                     )
+                }
 
                 const viewFor = (tab: TabNode) =>
                     Effect.gen(function* () {
@@ -189,81 +207,90 @@ export class WindowManager extends Context.Service<WindowManager, WindowManagerS
                 /**
                  * One rule per state, with no diffing:
                  * close the views that no longer fit their tab, show the active tab, push the state.
+                 * Reads the latest store state under `lock` so rapid navigations never load a stale URL.
                  */
-                const reconcile = (state: DomainState) =>
-                    Effect.gen(function* () {
-                        for (const [tabId, view] of views) {
-                            const tab = state.tabs.get(tabId)
-                            // A tab moved to another Container,
-                            // or into or out of `arbor://`, needs a view on another session.
-                            // A hibernated tab has no page at all.
-                            if (
-                                tab &&
-                                !tab.hibernated &&
-                                sameSessionKey(view.sessionKey, sessionKeyFor(tab))
-                            )
-                                continue
-                            views.delete(tabId)
-                            setScroll(tabId, 0)
-                            media.remove(tabId)
-                            if (shown === tabId) shown = null
-                            yield* handle.close(view)
-                        }
-                        const snap = snapshot(state)
-                        const active = snap.activeTabId
-                            ? state.tabs.get(snap.activeTabId)
-                            : undefined
-                        if (active && !active.hibernated && shown !== active.id) {
-                            // Leaving a tab clears its find highlights and closes the bar.
-                            if (overlays.findBarOpen() && shown !== null) {
-                                const previous = views.get(shown)
-                                if (previous) {
-                                    yield* Effect.promise(() => runFindClear(previous.webContents))
-                                }
-                                overlays.hideFindBar()
-                            }
-                            yield* handle.show(yield* viewFor(active))
-                            shown = active.id
-                            if (isNewTabUrl(active.url)) {
-                                const current = yield* settings.get
-                                if (!current.newTabShowSearchBar) yield* focusAddressBar
-                            }
-                        }
-                        // Loaded background tabs need a view even before they are selected.
-                        for (const tab of state.tabs.values()) {
-                            if (!tab.hibernated && !views.has(tab.id)) yield* viewFor(tab)
-                        }
-                        // Read after (possibly) creating the active view,
-                        // so the toolbar greys Back/Forward from the page actually shown.
-                        const next = snapshot(
-                            state,
-                            navAvailability(
-                                snap.activeTabId !== null ? views.get(snap.activeTabId) : undefined,
-                            ),
+                const reconcile = Effect.gen(function* () {
+                    let state = yield* store.state
+                    for (const [tabId, view] of views) {
+                        const tab = state.tabs.get(tabId)
+                        // A tab moved to another Container,
+                        // or into or out of `arbor://`, needs a view on another session.
+                        // A hibernated tab has no page at all.
+                        if (
+                            tab &&
+                            !tab.hibernated &&
+                            sameSessionKey(view.sessionKey, sessionKeyFor(tab))
                         )
-                        yield* pushes.push("state", next)
-                        // The zoom popup follows the tab on screen: each page keeps its own zoom.
-                        const activeShown = active && !active.hibernated ? active.id : null
-                        if (zoomShown !== activeShown) {
-                            zoomShown = activeShown
-                            yield* zoom.sync()
+                            continue
+                        // Capture the live committed URL before dropping a hibernating or container-moved view
+                        // (skipping `arbor://` <-> web switches where `tab.url` already holds the destination).
+                        if (tab && view.sessionKey.kind === sessionKeyFor(tab).kind) {
+                            yield* syncCommittedUrl(tabId, view)
+                            state = yield* store.state
                         }
-                    }).pipe(Semaphore.withPermit(lock))
+                        views.delete(tabId)
+                        setScroll(tabId, 0)
+                        media.remove(tabId)
+                        if (shown === tabId) shown = null
+                        yield* handle.close(view)
+                    }
+                    const snap = snapshot(state)
+                    const active = snap.activeTabId ? state.tabs.get(snap.activeTabId) : undefined
+                    if (active && !active.hibernated && shown !== active.id) {
+                        // Leaving a tab clears its find highlights and closes the bar.
+                        if (overlays.findBarOpen() && shown !== null) {
+                            const previous = views.get(shown)
+                            if (previous) {
+                                yield* Effect.promise(() => runFindClear(previous.webContents))
+                            }
+                            overlays.hideFindBar()
+                        }
+                        yield* handle.show(yield* viewFor(active))
+                        shown = active.id
+                        if (isNewTabUrl(active.url)) {
+                            const current = yield* settings.get
+                            if (!current.newTabShowSearchBar) yield* focusAddressBar
+                        }
+                    }
+                    // Loaded background tabs need a view even before they are selected.
+                    for (const tab of state.tabs.values()) {
+                        if (!tab.hibernated && !views.has(tab.id)) yield* viewFor(tab)
+                    }
+                    // Read after (possibly) creating the active view,
+                    // so the toolbar greys Back/Forward from the page actually shown.
+                    const next = snapshot(
+                        state,
+                        navAvailability(
+                            snap.activeTabId !== null ? views.get(snap.activeTabId) : undefined,
+                        ),
+                    )
+                    yield* pushes.push("state", next)
+                    // The zoom popup follows the tab on screen: each page keeps its own zoom.
+                    const activeShown = active && !active.hibernated ? active.id : null
+                    if (zoomShown !== activeShown) {
+                        zoomShown = activeShown
+                        yield* zoom.sync()
+                    }
+                }).pipe(Semaphore.withPermit(lock))
 
                 const navigate = (tabId: TabId, url: string) =>
                     Effect.gen(function* () {
                         const tab = (yield* store.state).tabs.get(tabId)
                         if (!tab) return
-                        // Decided before recording the URL:
-                        // another session means another view, which reconciliation creates and loads.
-                        const sameView = sameSessionKey(
-                            sessionKeyFor(tab),
-                            sessionKeyFor({ containerId: tab.containerId, url }),
-                        )
-                        yield* store.updateTabMeta(tabId, { url })
+                        if (tab.hibernated) {
+                            yield* store.selectTab(tabId).pipe(Effect.ignore)
+                        }
                         const view = views.get(tabId)
-                        if (sameView && view) yield* loadInBackground(view, url)
-                    })
+                        // Another session means another view, which reconciliation creates and loads.
+                        const sameView =
+                            view !== undefined &&
+                            sameSessionKey(
+                                view.sessionKey,
+                                sessionKeyFor({ containerId: tab.containerId, url }),
+                            )
+                        yield* store.updateTabMeta(tabId, { url })
+                        if (sameView) yield* loadInBackground(view, url)
+                    }).pipe(Semaphore.withPermit(lock))
 
                 /** A link the OS opened with Arbor (default browser) */
                 const openExternalUrl = (url: string) =>
@@ -303,6 +330,9 @@ export class WindowManager extends Context.Service<WindowManager, WindowManagerS
                     })
 
                 const applyViewEvent = (event: ViewEvent) => {
+                    // Drop queued events from views already closed or replaced
+                    // (hibernation, container move, `arbor://` <-> web switch).
+                    if (views.get(event.tabId) !== event.view) return Effect.void
                     if (event.kind === "openChild") {
                         return logged("Child tab failed")(
                             store.createChildTab(event.tabId, event.url, event.background),
@@ -553,8 +583,8 @@ export class WindowManager extends Context.Service<WindowManager, WindowManagerS
                 yield* handle.viewEvents.pipe(Stream.runForEach(applyViewEvent), Effect.forkScoped)
                 // The first emission is the current state: the window renders it at once.
                 yield* store.changes.pipe(
-                    Stream.runForEach((state) =>
-                        reconcile(state).pipe(
+                    Stream.runForEach(() =>
+                        reconcile.pipe(
                             Effect.catchCause((cause) =>
                                 Effect.logError("Window sync failed", cause),
                             ),

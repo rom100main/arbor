@@ -30,6 +30,7 @@ import { buildContextMenu } from "./context-menu"
 import { initialLaunchUrls, subscribeOpenUrls, urlsFromCommandLine } from "./external-urls"
 import {
     LoadFailed,
+    type LoadOutcome,
     type SessionKey,
     type ViewEvent,
     type ViewHandle,
@@ -41,6 +42,7 @@ import { menuTemplate } from "./menu"
 import { createOverlays } from "./overlays"
 import { appIconPath, loadRenderer, scrollPreloadPath } from "./paths"
 import { createShell } from "./shell-view"
+import { attachViewEvents, ERR_ABORTED } from "./view-events"
 
 /** The window background behind the renderer, so a dark theme does not flash white before first paint. */
 const windowBackground = (settings: Settings): string => {
@@ -67,10 +69,7 @@ const isPopupWindow = (url: string, disposition: string, features: string): bool
 /** Electron rejects `loadURL` with an Error carrying Chromium's `errno`. */
 const errnoOf = Schema.decodeUnknownOption(Schema.Struct({ errno: Schema.Number }))
 
-/** Chromium's net error for a load replaced by another navigation: not a failure. */
-const ERR_ABORTED = -3
-
-const loadUrl = (view: WebContentsView, url: string): Effect.Effect<void, LoadFailed> =>
+const loadUrl = (view: WebContentsView, url: string): Effect.Effect<LoadOutcome, LoadFailed> =>
     Effect.tryPromise({
         try: () => view.webContents.loadURL(url),
         catch: (error) =>
@@ -79,9 +78,10 @@ const loadUrl = (view: WebContentsView, url: string): Effect.Effect<void, LoadFa
                 errno: Option.match(errnoOf(error), { onNone: () => 0, onSome: (e) => e.errno }),
             }),
     }).pipe(
+        Effect.as<LoadOutcome>("loaded"),
         Effect.catchIf(
             (error) => error.errno === ERR_ABORTED,
-            () => Effect.void,
+            () => Effect.succeed<LoadOutcome>("aborted"),
         ),
     )
 
@@ -260,9 +260,14 @@ export const makeWindowHost: Effect.Effect<
                 if (!win.isDestroyed()) view.setBounds(viewBounds())
                 const { webContents } = view
                 const handle: ViewHandle = { tabId, sessionKey, webContents }
+                views.set(handle, view)
+                const emit = (event: ViewEvent): void => {
+                    if (views.has(handle)) offer(event)
+                }
                 const openChild = (url: string, disposition: string): void =>
-                    offer({
+                    emit({
                         kind: "openChild",
+                        view: handle,
                         tabId,
                         url,
                         // Background opens must not steal focus from the originating tab.
@@ -317,25 +322,11 @@ export const makeWindowHost: Effect.Effect<
                         },
                     }).popup()
                 })
-                webContents.on("page-title-updated", (_event, title) =>
-                    offer({ kind: "title", tabId, title }),
-                )
-                webContents.on("did-navigate", (_event, url) =>
-                    offer({ kind: "navigated", tabId, url }),
-                )
-                webContents.on("did-navigate-in-page", (_event, url) =>
-                    offer({ kind: "navigatedInPage", tabId, url }),
-                )
-                webContents.on("page-favicon-updated", (_event, icons) => {
-                    // "data:," is Chromium's marker for "this page has no favicon".
-                    const favicon = icons.filter((icon) => icon !== "data:,").at(-1) ?? null
-                    offer({ kind: "favicon", tabId, favicon })
-                })
+                attachViewEvents(handle, emit)
                 // `arbor://` pages run the Arbor preload, so they get pushes (the settings page needs them).
                 if (sessionKey.kind === "internal") yield* pushes.attach(webContents)
                 webContents.setZoomMode("isolated") // keeps each page's zoom to itself
                 shell.watchEdges(view)
-                views.set(handle, view)
                 return handle
             })
 
@@ -382,14 +373,14 @@ export const makeWindowHost: Effect.Effect<
             load: (target, url) =>
                 Effect.gen(function* () {
                     const view = viewOf(target)
-                    if (!view) return
+                    if (!view) return "aborted" as const
                     // A chrome-extension:// page is refused until its extension is installed.
                     if (url.startsWith("chrome-extension://")) {
                         yield* extensions.ready(view.webContents.session)
                     }
                     // A view closed while waiting never loads.
-                    if (viewOf(target) !== view) return
-                    yield* loadUrl(view, url)
+                    if (viewOf(target) !== view) return "aborted" as const
+                    return yield* loadUrl(view, url)
                 }),
             focus: Effect.sync(() => {
                 if (win.isDestroyed()) return

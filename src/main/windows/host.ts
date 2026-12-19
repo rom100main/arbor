@@ -38,14 +38,41 @@ export interface ViewHandle {
     readonly webContents: WebContents
 }
 
-/** What a page tells Arbor about itself. */
+/** What a page tells Arbor about itself. Every event carries its source view so late events from closed views are ignored. */
 export type ViewEvent =
-    | { readonly kind: "title"; readonly tabId: TabId; readonly title: string }
-    | { readonly kind: "navigated"; readonly tabId: TabId; readonly url: string }
-    | { readonly kind: "navigatedInPage"; readonly tabId: TabId; readonly url: string }
-    | { readonly kind: "favicon"; readonly tabId: TabId; readonly favicon: string | null }
+    | {
+          readonly kind: "title"
+          readonly view: ViewHandle
+          readonly tabId: TabId
+          readonly title: string
+      }
+    | {
+          readonly kind: "navigated"
+          readonly view: ViewHandle
+          readonly tabId: TabId
+          readonly url: string
+      }
+    | {
+          readonly kind: "navigatedInPage"
+          readonly view: ViewHandle
+          readonly tabId: TabId
+          readonly url: string
+      }
+    | {
+          readonly kind: "loadFailed"
+          readonly view: ViewHandle
+          readonly tabId: TabId
+          readonly url: string
+      }
+    | {
+          readonly kind: "favicon"
+          readonly view: ViewHandle
+          readonly tabId: TabId
+          readonly favicon: string | null
+      }
     | {
           readonly kind: "openChild"
+          readonly view: ViewHandle
           readonly tabId: TabId
           readonly url: string
           readonly background: boolean
@@ -53,9 +80,12 @@ export type ViewEvent =
     | {
           /** A zoom key on the page (the menu's fallback for "="): Arbor applies the step itself. */
           readonly kind: "zoomRequest"
+          readonly view: ViewHandle
           readonly tabId: TabId
           readonly direction: 1 | -1
       }
+
+export type LoadOutcome = "loaded" | "aborted"
 
 export type HistoryStep = "back" | "forward" | "reload"
 
@@ -78,8 +108,8 @@ export interface WindowHandle {
     /** Put tab view above the other, below the shell. */
     readonly show: (view: ViewHandle) => Effect.Effect<void>
     readonly close: (view: ViewHandle) => Effect.Effect<void>
-    /** Resolves when the page has loaded. A load replaced by another navigation is not a failure. */
-    readonly load: (view: ViewHandle, url: string) => Effect.Effect<void, LoadFailed>
+    /** Resolves when the page has loaded, or `"aborted"` when cancelled (replaced navigation, download, 204). */
+    readonly load: (view: ViewHandle, url: string) => Effect.Effect<LoadOutcome, LoadFailed>
     readonly history: (view: ViewHandle, step: HistoryStep) => Effect.Effect<void>
     /** Every view's events, for the life of the window. */
     readonly viewEvents: Stream.Stream<ViewEvent>
