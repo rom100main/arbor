@@ -395,6 +395,8 @@ export const Pushes = {
     favoritesContext: push(FavoritesContext),
     // Ctrl/Cmd+F: the find bar asks the renderer to focus its input.
     openFind: push(),
+    // The find bar closed (Esc, close button, or tab switch): stop searching while hidden.
+    closeFind: push(),
     // The active tab's zoom, as a percent: pushed on every change and tab switch.
     zoom: push(Schema.Number),
 } satisfies { readonly [K in keyof typeof PUSHES]: PushDef }

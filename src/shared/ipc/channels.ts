@@ -137,6 +137,7 @@ export const PUSHES = {
     favorites: "arbor:favorites:changed",
     favoritesContext: "arbor:favorites:context",
     openFind: "arbor:find:open",
+    closeFind: "arbor:find:closed",
     zoom: "arbor:zoom:changed",
 } as const
 

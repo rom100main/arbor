@@ -6,9 +6,12 @@
  * and registers them with the CSS Custom Highlights API,
  * so every occurrence is painted without mutating the DOM.
  */
+import { Effect } from "effect"
 import type { WebContents, WebFrameMain } from "electron"
 
 import type { FindQuery, FindStatus } from "../../shared/protocol"
+import type { ViewHandle } from "./host"
+import type { Overlays } from "./overlays"
 
 /** The largest number of highlights one page keeps: a pathological page must not tank the renderer. */
 export const MAX_HIGHLIGHTS = 10_000
@@ -78,7 +81,7 @@ const findInFrame = (args: FrameArgs): { total: number; error: string | null } =
         style.textContent =
             "::highlight(arbor-find) { background: #fff176; color: inherit; }" +
             "::highlight(arbor-find-active) { background: #ff9800; color: #111; }"
-        document.head.appendChild(style)
+        ;(document.head ?? document.documentElement)?.appendChild(style)
     }
     const scrollTo = (range: Range): void => {
         try {
@@ -94,6 +97,11 @@ const findInFrame = (args: FrameArgs): { total: number; error: string | null } =
 
     if (args.op === "clear") {
         clearHighlights()
+        try {
+            document.getElementById("arbor-find-style")?.remove()
+        } catch {
+            // Ignore DOM errors in non-HTML frames.
+        }
         state.ranges = []
         state.active = -1
         return { total: 0, error: null }
@@ -109,6 +117,7 @@ const findInFrame = (args: FrameArgs): { total: number; error: string | null } =
             }
             state.active = -1
         } else {
+            if (!document.documentElement) return { total: 0, error: null }
             ensureStyles()
             try {
                 CSS.highlights.set(activeHighlight, new Highlight(state.ranges[local]))
@@ -137,6 +146,7 @@ const findInFrame = (args: FrameArgs): { total: number; error: string | null } =
         return { total: 0, error: error instanceof Error ? error.message : String(error) }
     }
 
+    if (!document.documentElement) return { total: 0, error: null }
     ensureStyles()
     const walker = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_TEXT, {
         acceptNode: (node) => {
@@ -196,7 +206,7 @@ interface FrameResult {
 
 /** Every frame of a page, main frame first. */
 export const framesOf = (webContents: WebContents): WebFrameMain[] =>
-    webContents.mainFrame.framesInSubtree
+    webContents.isDestroyed() || !webContents.mainFrame ? [] : webContents.mainFrame.framesInSubtree
 
 const runInFrame = async (frame: WebFrameMain, args: FrameArgs): Promise<FrameResult> => {
     try {
@@ -217,88 +227,143 @@ const runInFrame = async (frame: WebFrameMain, args: FrameArgs): Promise<FrameRe
 
 const EMPTY_STATUS: FindStatus = { total: 0, activeIndex: -1, error: null }
 
-/** Run the page script over every frame, summing totals (a dead frame counts as zero). */
-const runInAllFrames = async (
-    webContents: WebContents,
+const runInFrames = (
+    frames: ReadonlyArray<WebFrameMain>,
     args: FrameArgs,
-): Promise<FrameResult[]> => {
-    if (webContents.isDestroyed()) return []
-    return Promise.all(framesOf(webContents).map((frame) => runInFrame(frame, args)))
+): Promise<FrameResult[]> => Promise.all(frames.map((frame) => runInFrame(frame, args)))
+
+/** Run the page script over every frame (a dead frame counts as zero). */
+const runInAllFrames = (webContents: WebContents, args: FrameArgs): Promise<FrameResult[]> =>
+    runInFrames(framesOf(webContents), args)
+
+/**
+ * Per-`WebContents` find queue and generation counter.
+ *
+ * Searches and steps execute across multiple async hops (`search`/`info` then `activate`),
+ * so without serialization a clear on tab switch or a newer search can race
+ * with an in-flight operation and leave stale highlights painted on the page.
+ */
+interface ContentsFindState {
+    generation: number
+    tail: Promise<void>
 }
+
+const findStates = new WeakMap<WebContents, ContentsFindState>()
+
+const stateFor = (webContents: WebContents): ContentsFindState => {
+    let state = findStates.get(webContents)
+    if (!state) {
+        state = { generation: 0, tail: Promise.resolve() }
+        findStates.set(webContents, state)
+    }
+    return state
+}
+
+const enqueue = <T>(
+    webContents: WebContents,
+    work: (generation: number, state: ContentsFindState) => Promise<T>,
+): Promise<T> => {
+    const state = stateFor(webContents)
+    const generation = ++state.generation
+    const previous = state.tail
+    const result = (async () => {
+        await previous
+        return work(generation, state)
+    })()
+    state.tail = (async () => {
+        try {
+            await result
+        } catch {
+            // Keep the queue moving even if a frame operation ever rejects.
+        }
+    })()
+    return result
+}
+
+const waitForPending = (webContents: WebContents): Promise<void> =>
+    findStates.get(webContents)?.tail ?? Promise.resolve()
 
 /** Highlight every match of `query` and report the first one as active. */
-export const runFindSearch = async (
-    webContents: WebContents,
-    find: FindQuery,
-): Promise<FindStatus> => {
-    if (find.query.length === 0) {
-        await runFindClear(webContents)
-        return EMPTY_STATUS
-    }
-    const compiled = buildFindRegExp(find)
-    if (!compiled.ok) {
-        await runFindClear(webContents)
-        return { total: 0, activeIndex: -1, error: compiled.error }
-    }
-    const args: FrameArgs = {
-        op: "search",
-        query: find.query,
-        caseSensitive: find.caseSensitive,
-        wholeWord: find.wholeWord,
-        regex: find.regex,
-        max: MAX_HIGHLIGHTS,
-    }
-    const results = await runInAllFrames(webContents, args)
-    const error = results.find((result) => result.error !== null)?.error ?? null
-    if (error !== null) {
-        await runFindClear(webContents)
-        return { total: 0, activeIndex: -1, error }
-    }
-    const total = results.reduce((sum, result) => sum + result.total, 0)
-    if (total === 0) return { ...EMPTY_STATUS }
-    // The first match over all frames is the active one: activate only its frame.
-    const activeIndex = 0
-    await activateGlobal(
-        webContents,
-        results.map((result) => result.total),
-        activeIndex,
-    )
-    return { total, activeIndex, error: null }
-}
+export const runFindSearch = (webContents: WebContents, find: FindQuery): Promise<FindStatus> =>
+    enqueue(webContents, async (generation, state) => {
+        if (generation !== state.generation || webContents.isDestroyed()) return EMPTY_STATUS
+        if (find.query.length === 0) {
+            await runInAllFrames(webContents, { op: "clear" })
+            return EMPTY_STATUS
+        }
+        const compiled = buildFindRegExp(find)
+        if (!compiled.ok) {
+            await runInAllFrames(webContents, { op: "clear" })
+            return { total: 0, activeIndex: -1, error: compiled.error }
+        }
+        const args: FrameArgs = {
+            op: "search",
+            query: find.query,
+            caseSensitive: find.caseSensitive,
+            wholeWord: find.wholeWord,
+            regex: find.regex,
+            max: MAX_HIGHLIGHTS,
+        }
+        const frames = framesOf(webContents)
+        const results = await runInFrames(frames, args)
+        if (generation !== state.generation || webContents.isDestroyed()) return EMPTY_STATUS
+        const error = results.find((result) => result.error !== null)?.error ?? null
+        if (error !== null) {
+            await runInFrames(frames, { op: "clear" })
+            return { total: 0, activeIndex: -1, error }
+        }
+        const total = results.reduce((sum, result) => sum + result.total, 0)
+        if (total === 0) return { ...EMPTY_STATUS }
+        // The first match over all frames is the active one: activate only its frame.
+        const activeIndex = 0
+        await activateGlobal(
+            frames,
+            results.map((result) => result.total),
+            activeIndex,
+        )
+        if (generation !== state.generation) return EMPTY_STATUS
+        return { total, activeIndex, error: null }
+    })
 
 /** Move the active match forward (or backward) and scroll to it. */
-export const runFindStep = async (
+export const runFindStep = (
     webContents: WebContents,
     current: FindStatus,
     forward: boolean,
 ): Promise<FindStatus> => {
-    if (current.total <= 0 || current.activeIndex < 0) return current
+    if (current.total <= 0 || current.activeIndex < 0) return Promise.resolve(current)
     const next = forward
         ? (current.activeIndex + 1) % current.total
         : (current.activeIndex - 1 + current.total) % current.total
-    const infos = await runInAllFrames(webContents, { op: "info" })
-    if (infos.length === 0) return { ...current, activeIndex: next }
-    const totals = infos.map((info) => info.total)
-    const total = totals.reduce((sum, entry) => sum + entry, 0)
-    if (total === 0) return EMPTY_STATUS
-    // The caller stepped against the old total: clamp when the page shrank meanwhile.
-    const activeIndex = next % total
-    await activateGlobal(webContents, totals, activeIndex)
-    return { total, activeIndex, error: null }
+    return enqueue(webContents, async (generation, state) => {
+        if (generation !== state.generation || webContents.isDestroyed()) return EMPTY_STATUS
+        const frames = framesOf(webContents)
+        const infos = await runInFrames(frames, { op: "info" })
+        if (generation !== state.generation || webContents.isDestroyed()) return EMPTY_STATUS
+        if (infos.length === 0) return { ...current, activeIndex: next }
+        const totals = infos.map((info) => info.total)
+        const total = totals.reduce((sum, entry) => sum + entry, 0)
+        if (total === 0) return EMPTY_STATUS
+        // The caller stepped against the old total: clamp when the page shrank meanwhile.
+        const activeIndex = next % total
+        await activateGlobal(frames, totals, activeIndex)
+        if (generation !== state.generation) return EMPTY_STATUS
+        return { total, activeIndex, error: null }
+    })
 }
 
 /** Remove every highlight in every frame. */
-export const runFindClear = async (webContents: WebContents): Promise<void> => {
-    await runInAllFrames(webContents, { op: "clear" })
-}
+export const runFindClear = (webContents: WebContents): Promise<void> =>
+    enqueue(webContents, async () => {
+        if (webContents.isDestroyed()) return
+        await runInAllFrames(webContents, { op: "clear" })
+    })
 
 const activateGlobal = async (
-    webContents: WebContents,
+    frames: ReadonlyArray<WebFrameMain>,
     totals: ReadonlyArray<number>,
     activeIndex: number,
 ): Promise<void> => {
-    if (webContents.isDestroyed()) return
-    const frames = framesOf(webContents)
     let offset = 0
     const activations = frames.map((frame, index) => {
         const frameTotal = totals[index] ?? 0
@@ -308,4 +373,130 @@ const activateGlobal = async (
         return runInFrame(frame, { op: "activate", localActive, scroll: localActive >= 0 })
     })
     await Promise.all(activations)
+}
+
+export interface FindController {
+    /** Open the find bar on the active tab. */
+    readonly open: () => Effect.Effect<void>
+    /** Search the active tab while the find bar is open. */
+    readonly search: (find: FindQuery) => Effect.Effect<FindStatus>
+    /** Move the active match forward or backward while the find bar is open. */
+    readonly step: (forward: boolean) => Effect.Effect<FindStatus>
+    /** Close the find bar (Esc / close button): clear highlights and refocus the active page. */
+    readonly close: () => Effect.Effect<void>
+    /** Close the find bar and clear any highlighted pages when the shown tab changes. */
+    readonly leaveTab: (previous?: WebContents) => Effect.Effect<void>
+}
+
+/**
+ * Coordinates find-in-page across tab switches, bar closes, and concurrent searches.
+ *
+ * Tracks every `WebContents` that has received a find request
+ * so leaving a tab or closing the bar always clears highlights,
+ * even if a search was in flight or raced a tab switch.
+ */
+export const makeFind = (deps: {
+    readonly activeView: Effect.Effect<ViewHandle | undefined>
+    readonly overlays: Overlays
+}): FindController => {
+    const { activeView, overlays } = deps
+    const highlighted = new Set<WebContents>()
+    let activeTarget: WebContents | null = null
+    let lastStatus: FindStatus = EMPTY_STATUS
+    let session = 0
+    let requestSeq = 0
+
+    const clearAll = (extra?: WebContents): Effect.Effect<void> => {
+        const targets = new Set(highlighted)
+        highlighted.clear()
+        if (extra) targets.add(extra)
+        activeTarget = null
+        lastStatus = EMPTY_STATUS
+        const live = [...targets].filter((wc) => !wc.isDestroyed())
+        if (live.length === 0) return Effect.void
+        return Effect.promise(async () => {
+            await Promise.all(live.map((wc) => runFindClear(wc)))
+        })
+    }
+
+    return {
+        open: () => Effect.sync(() => overlays.showFindBar()),
+        search: (find) =>
+            Effect.gen(function* () {
+                const view = yield* activeView
+                if (!overlays.findBarOpen() || !view || view.webContents.isDestroyed()) {
+                    return EMPTY_STATUS
+                }
+                const currentSession = session
+                const seq = ++requestSeq
+                const wc = view.webContents
+                highlighted.add(wc)
+                const status = yield* Effect.promise(() => runFindSearch(wc, find))
+                if (currentSession !== session || !overlays.findBarOpen()) {
+                    return EMPTY_STATUS
+                }
+                const currentView = yield* activeView
+                if (currentView?.webContents !== wc) {
+                    highlighted.delete(wc)
+                    yield* Effect.promise(() => runFindClear(wc))
+                    return EMPTY_STATUS
+                }
+                if (seq === requestSeq) {
+                    activeTarget = wc
+                    lastStatus = status
+                }
+                return status
+            }),
+        step: (forward) =>
+            Effect.gen(function* () {
+                const view = yield* activeView
+                if (!overlays.findBarOpen() || !view || view.webContents.isDestroyed()) {
+                    return EMPTY_STATUS
+                }
+                const wc = view.webContents
+                if (activeTarget !== wc) return EMPTY_STATUS
+                const currentSession = session
+                const seq = ++requestSeq
+                highlighted.add(wc)
+                const status = yield* Effect.promise(() => runFindStep(wc, lastStatus, forward))
+                if (currentSession !== session || !overlays.findBarOpen()) {
+                    return EMPTY_STATUS
+                }
+                const currentView = yield* activeView
+                if (currentView?.webContents !== wc) {
+                    highlighted.delete(wc)
+                    yield* Effect.promise(() => runFindClear(wc))
+                    return EMPTY_STATUS
+                }
+                if (seq === requestSeq) {
+                    activeTarget = wc
+                    lastStatus = status
+                }
+                return status
+            }),
+        close: () =>
+            Effect.gen(function* () {
+                session += 1
+                requestSeq += 1
+                overlays.hideFindBar()
+                const view = yield* activeView
+                yield* clearAll(view?.webContents)
+                if (view && !view.webContents.isDestroyed()) {
+                    yield* Effect.sync(() => view.webContents.focus())
+                }
+            }),
+        leaveTab: (previous) =>
+            Effect.gen(function* () {
+                if (!overlays.findBarOpen() && highlighted.size === 0) {
+                    if (previous && !previous.isDestroyed()) {
+                        yield* Effect.promise(() => waitForPending(previous))
+                    }
+                    return
+                }
+                session += 1
+                requestSeq += 1
+                overlays.hideFindBar()
+                yield* clearAll(previous)
+            }),
+    }
 }

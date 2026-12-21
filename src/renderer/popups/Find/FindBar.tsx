@@ -20,10 +20,12 @@ export const FindBar = () => {
     const [status, setStatus] = createSignal<FindStatus>(EMPTY_STATUS)
 
     let input: HTMLInputElement | undefined
+    let open = false
     // Monotonic request id: only the latest search may update the status.
     let requestId = 0
 
     const search = async (): Promise<void> => {
+        if (!open) return
         const id = ++requestId
         const reply = await window.arbor.findSearch({
             query: query(),
@@ -31,21 +33,22 @@ export const FindBar = () => {
             wholeWord: wholeWord(),
             regex: regex(),
         })
-        if (id !== requestId) return
+        if (!open || id !== requestId) return
         setStatus(reply.value)
     }
 
     const step = async (forward: boolean): Promise<void> => {
+        if (!open) return
         const id = ++requestId
         const reply = await window.arbor.findStep({ forward })
-        if (id !== requestId) return
+        if (!open || id !== requestId) return
         setStatus(reply.value)
     }
 
     createEffect(
         () => [query(), caseSensitive(), wholeWord(), regex()] as const,
         () => {
-            void search()
+            if (open) void search()
         },
     )
 
@@ -58,13 +61,23 @@ export const FindBar = () => {
             return [snap?.activeTabId ?? null, active?.url ?? ""] as const
         },
         ([tabId, url], prev) => {
+            if (!open) return
             if (prev === undefined || prev[0] !== tabId) return
             if (prev[1] === url) return
             if (query().length > 0) void search()
         },
     )
 
-    const close = (): void => window.arbor.findClose()
+    const markClosed = (): void => {
+        open = false
+        requestId += 1
+        setStatus(EMPTY_STATUS)
+    }
+
+    const close = (): void => {
+        markClosed()
+        window.arbor.findClose()
+    }
 
     const closeOnEscape = (event: KeyboardEvent): void => {
         if (event.key !== "Escape" || event.defaultPrevented) return
@@ -76,11 +89,13 @@ export const FindBar = () => {
 
     onCleanup(
         window.arbor.onOpenFind(() => {
+            open = true
             input?.focus({ preventScroll: true })
             input?.select()
             void search()
         }),
     )
+    onCleanup(window.arbor.onCloseFind(markClosed))
 
     const onKeyDown = (event: KeyboardEvent): void => {
         const mod = event.metaKey || event.ctrlKey

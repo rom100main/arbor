@@ -28,7 +28,7 @@ import { Updater } from "../update/updater"
 import { autoHibernate } from "./auto-hibernate"
 import { CurrentWindow } from "./current-window"
 import { makeWindowHost } from "./electron-host"
-import { runFindClear } from "./find-in-page"
+import { makeFind } from "./find-in-page"
 import {
     navAvailability,
     sameSessionKey,
@@ -128,15 +128,14 @@ export class WindowManager extends Context.Service<WindowManager, WindowManagerS
                     pushes.push("focusOmnibox"),
                 )
 
-                // Zoom always targets the active tab's page, whatever asked for the change.
-                const zoom = makeZoom({
-                    activeView: Effect.map(store.state, (state) => {
-                        const { activeTabId } = snapshot(state)
-                        return activeTabId !== null ? views.get(activeTabId) : undefined
-                    }),
-                    overlays,
-                    pushes,
+                const activeView = Effect.map(store.state, (state) => {
+                    const { activeTabId } = snapshot(state)
+                    return activeTabId !== null ? views.get(activeTabId) : undefined
                 })
+
+                // Zoom always targets the active tab's page, whatever asked for the change.
+                const zoom = makeZoom({ activeView, overlays, pushes })
+                const find = makeFind({ activeView, overlays })
 
                 const loadInBackground = (view: ViewHandle, url: string) => {
                     const token = (loadTokens.get(view) ?? 0) + 1
@@ -211,6 +210,7 @@ export class WindowManager extends Context.Service<WindowManager, WindowManagerS
                  */
                 const reconcile = Effect.gen(function* () {
                     let state = yield* store.state
+                    const previousShown = shown
                     for (const [tabId, view] of views) {
                         const tab = state.tabs.get(tabId)
                         // A tab moved to another Container,
@@ -236,15 +236,13 @@ export class WindowManager extends Context.Service<WindowManager, WindowManagerS
                     }
                     const snap = snapshot(state)
                     const active = snap.activeTabId ? state.tabs.get(snap.activeTabId) : undefined
-                    if (active && !active.hibernated && shown !== active.id) {
+                    const activeShown = active && !active.hibernated ? active.id : null
+                    if (previousShown !== activeShown || shown !== activeShown) {
                         // Leaving a tab clears its find highlights and closes the bar.
-                        if (overlays.findBarOpen() && shown !== null) {
-                            const previous = views.get(shown)
-                            if (previous) {
-                                yield* Effect.promise(() => runFindClear(previous.webContents))
-                            }
-                            overlays.hideFindBar()
-                        }
+                        const previous = shown !== null ? views.get(shown) : undefined
+                        yield* find.leaveTab(previous?.webContents)
+                    }
+                    if (active && !active.hibernated && shown !== active.id) {
                         yield* handle.show(yield* viewFor(active))
                         shown = active.id
                         if (isNewTabUrl(active.url)) {
@@ -266,7 +264,6 @@ export class WindowManager extends Context.Service<WindowManager, WindowManagerS
                     )
                     yield* pushes.push("state", next)
                     // The zoom popup follows the tab on screen: each page keeps its own zoom.
-                    const activeShown = active && !active.hibernated ? active.id : null
                     if (zoomShown !== activeShown) {
                         zoomShown = activeShown
                         yield* zoom.sync()
@@ -498,7 +495,7 @@ export class WindowManager extends Context.Service<WindowManager, WindowManagerS
                                     : Effect.void
                             }
                             case "findInPage":
-                                return Effect.sync(() => overlays.showFindBar())
+                                return find.open()
                             case "zoom":
                                 return zoom.apply(action.direction)
                             // The last kind left: "history".
@@ -567,6 +564,7 @@ export class WindowManager extends Context.Service<WindowManager, WindowManagerS
                     handle,
                     overlays,
                     zoom,
+                    find,
                     viewOf: (tabId) => views.get(tabId),
                     navigate,
                     background,

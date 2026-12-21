@@ -682,6 +682,8 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
 
     // Hidden, not destroyed, on close: the renderer keeps its query for the next open.
     let findBar: BrowserWindow | null = null
+    // Logical open state: `findBar.isVisible()` stays true while the hide fade runs.
+    let findBarShown = false
 
     const placeFindBar = (): void => {
         if (!alive(findBar)) return
@@ -695,7 +697,9 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
     }
 
     const showFindBar = (): void => {
+        let createdNow = false
         if (!alive(findBar)) {
+            createdNow = true
             const created = overlayWindow(win, {
                 width: FIND_BAR_WIDTH,
                 height: FIND_BAR_HEIGHT,
@@ -703,22 +707,37 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
             })
             findBar = created
             created.on("closed", () => {
-                if (findBar === created) findBar = null
+                if (findBar === created) {
+                    findBar = null
+                    findBarShown = false
+                }
             })
             ipc.attach(created.webContents)
-            // Focused once the renderer is ready to listen.
-            created.webContents.on("did-finish-load", () => ipc.push("openFind"))
+            // Focused once the renderer is ready to listen, unless it was already closed.
+            created.webContents.on("did-finish-load", () => {
+                if (findBar === created && findBarShown) ipc.push("openFind")
+            })
             void loadRenderer(created, "find")
         }
+        findBarShown = true
         placeFindBar()
+        placeZoomPopup()
         if (findBar) showPopup(findBar)
         findBar?.focus()
         // The renderer reloads nothing on reopen: tell it to focus the input.
-        ipc.push("openFind")
+        if (!createdNow && alive(findBar) && !findBar.webContents.isLoading()) {
+            ipc.push("openFind")
+        }
     }
 
     const hideFindBar = (): void => {
+        const wasOpen = findBarShown
+        findBarShown = false
         if (alive(findBar) && findBar.isVisible()) dismissPopup(findBar, false)
+        if (wasOpen) {
+            placeZoomPopup()
+            ipc.push("closeFind")
+        }
     }
 
     // --- zoom popup
@@ -731,7 +750,7 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
         if (!alive(zoomPopup)) return
         const bounds = win.getContentBounds()
         // The find bar lives in the same corner: stack the zoom popup below it.
-        const belowFindBar = alive(findBar) && findBar.isVisible()
+        const belowFindBar = findBarShown && alive(findBar)
         zoomPopup.setBounds({
             x: Math.round(bounds.x + bounds.width - ZOOM_POPUP_WIDTH - 12),
             y: Math.round(bounds.y + (belowFindBar ? 12 + FIND_BAR_HEIGHT + 6 : 12)),
@@ -821,7 +840,7 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
         closeRename,
         showFindBar,
         hideFindBar,
-        findBarOpen: () => alive(findBar) && findBar.isVisible(),
+        findBarOpen: () => findBarShown && alive(findBar),
         showZoomPopup,
         hideZoomPopup,
         closeAll: () => {
@@ -832,6 +851,7 @@ export const createOverlays = (win: BrowserWindow, ipc: Pusher): Overlays => {
             closeFavorites()
             closeActionPopup()
             closeRename()
+            findBarShown = false
             if (alive(findBar)) findBar.destroy()
             findBar = null
             if (alive(zoomPopup)) zoomPopup.destroy()

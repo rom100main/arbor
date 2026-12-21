@@ -8,7 +8,7 @@ import { Effect, Option } from "effect"
 import { Menu } from "electron"
 
 import { DefaultBrowserFailed, NoActionPopup } from "../../shared/errors"
-import type { FindStatus, OmniboxActivation, RenameTarget, TabId } from "../../shared/protocol"
+import type { OmniboxActivation, RenameTarget, TabId } from "../../shared/protocol"
 import { DEFAULT_SEARCH_TEMPLATE } from "../../shared/settings"
 import { omniboxTarget } from "../../shared/url"
 import { getDefaultBrowserStatus, setDefaultBrowser } from "../default-browser"
@@ -23,7 +23,7 @@ import { snapshot, type DomainState } from "../state/state"
 import type { StoreService } from "../state/store"
 import type { UpdaterService } from "../update/updater"
 import { sessionForContainer } from "../windows/electron-host"
-import { runFindClear, runFindSearch, runFindStep } from "../windows/find-in-page"
+import type { FindController } from "../windows/find-in-page"
 import {
     navAvailability,
     type HistoryStep,
@@ -52,6 +52,8 @@ export interface WindowContext {
     readonly overlays: Overlays
     /** Zooms the active tab and keeps the zoom popup in sync. */
     readonly zoom: ZoomController
+    /** Runs find-in-page and keeps highlights cleared across closes and tab switches. */
+    readonly find: FindController
     readonly viewOf: (tabId: TabId) => ViewHandle | undefined
     /** Record the tab's new URL and load it. Never waits for the page. */
     readonly navigate: (tabId: TabId, url: string) => Effect.Effect<void>
@@ -102,10 +104,6 @@ const historyInBackground = (
 
 export const windowRequests = (ctx: WindowContext): RequestHandlers<never> => {
     const { store, settings, overlays, extensions, downloads, history, favorites, pushes } = ctx
-    // The active match over all frames: stepping needs the current position, not a fresh search.
-    const lastFindStatus: { current: FindStatus } = {
-        current: { total: 0, activeIndex: -1, error: null },
-    }
 
     // Closing a container's last tab asks first:
     // the shell shows the confirmation popup, and only its `confirmed` close reaches the store.
@@ -248,24 +246,8 @@ export const windowRequests = (ctx: WindowContext): RequestHandlers<never> => {
                 return getDefaultBrowserStatus()
             }),
 
-        findSearch: (find) =>
-            Effect.gen(function* () {
-                const view = yield* activeView(ctx)
-                if (!view) return { total: 0, activeIndex: -1, error: null } satisfies FindStatus
-                const status = yield* Effect.promise(() => runFindSearch(view.webContents, find))
-                lastFindStatus.current = status
-                return status
-            }),
-        findStep: ({ forward }) =>
-            Effect.gen(function* () {
-                const view = yield* activeView(ctx)
-                if (!view) return lastFindStatus.current
-                const status = yield* Effect.promise(() =>
-                    runFindStep(view.webContents, lastFindStatus.current, forward),
-                )
-                lastFindStatus.current = status
-                return status
-            }),
+        findSearch: (find) => ctx.find.search(find),
+        findStep: ({ forward }) => ctx.find.step(forward),
 
         // The zoom popup's buttons: the answer arrives on the `zoom` push.
         zoomIn: () => ctx.zoom.apply(1),
@@ -468,13 +450,6 @@ export const windowEvents = (ctx: WindowContext): EventHandlers<never> => {
                 yield* pushes.push("focusOmnibox")
             }),
         titlebarReveal: (open) => ctx.handle.setWindowButtons(open),
-        findClose: () =>
-            Effect.gen(function* () {
-                overlays.hideFindBar()
-                const view = yield* activeView(ctx)
-                if (!view) return
-                yield* Effect.promise(() => runFindClear(view.webContents))
-                yield* Effect.sync(() => view.webContents.focus())
-            }),
+        findClose: () => ctx.find.close(),
     }
 }
