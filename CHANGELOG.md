@@ -5,6 +5,19 @@ All notable changes will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-22
+
+### Added
+
+- Child tab counter on parent tabs in the sidebar (also visible in compact mode), customizable in Appearance settings
+- Collapsed tabs always show their expand chevron over a darkened favicon
+
+### Fixed
+
+- Tab URLs stay in sync across redirects, embedded iframes, and hibernation
+- The URL bar updates even when the shell window is not focused
+- Find-in-page highlights are reliably cleared when switching or closing tabs
+
 ## [1.1.1] - 2026-12-13
 
 ### Fixed
