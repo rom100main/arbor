@@ -10,6 +10,7 @@ import {
     normalizeNewTabColor,
     normalizeSearchTemplate,
     SIDEBAR_VISIBILITIES,
+    TAB_CHILD_COUNTERS,
     TAB_SCROLL_INDICATORS,
     THEMES,
     URL_BAR_VISIBILITIES,
@@ -18,6 +19,7 @@ import {
 export const Theme = Schema.Literals(THEMES)
 export const SidebarVisibility = Schema.Literals(SIDEBAR_VISIBILITIES)
 export const TabScrollIndicator = Schema.Literals(TAB_SCROLL_INDICATORS)
+export const TabChildCounter = Schema.Literals(TAB_CHILD_COUNTERS)
 export const AutoHibernationMode = Schema.Literals(AUTO_HIBERNATION_MODES)
 export const UrlBarVisibility = Schema.Literals(URL_BAR_VISIBILITIES)
 
@@ -71,6 +73,7 @@ export const Settings = Schema.Struct({
     pinnedExtensionIds: Schema.Array(Schema.NonEmptyString),
     sidebarVisibility: SidebarVisibility,
     tabScrollIndicator: TabScrollIndicator,
+    tabChildCounter: TabChildCounter,
     autoHibernation: AutoHibernationMode,
     urlBarVisibility: UrlBarVisibility,
     downloadAskWhereToSave: Schema.Boolean,

@@ -7,6 +7,7 @@ import {
     NEW_TAB_BACKGROUND_KINDS,
     SETTINGS_URL,
     SIDEBAR_VISIBILITIES,
+    TAB_CHILD_COUNTERS,
     TAB_SCROLL_INDICATORS,
     THEMES,
     URL_BAR_VISIBILITIES,
@@ -14,6 +15,7 @@ import {
     type AutoHibernationMode,
     type NewTabBackgroundKind,
     type SidebarVisibility,
+    type TabChildCounter,
     type TabScrollIndicator,
     type Theme,
     type UrlBarVisibility,
@@ -76,6 +78,18 @@ const TAB_SCROLL_LABELS: Record<TabScrollIndicator, string> = {
 const TAB_SCROLL_ICONS: Record<TabScrollIndicator, IconName> = {
     off: "progress-x",
     active: "browser",
+    all: "stack-2",
+}
+
+const TAB_CHILD_COUNTER_LABELS: Record<TabChildCounter, string> = {
+    off: "Off",
+    collapsed: "Collapsed tabs",
+    all: "All tabs",
+}
+
+const TAB_CHILD_COUNTER_ICONS: Record<TabChildCounter, IconName> = {
+    off: "x",
+    collapsed: "chevron-right",
     all: "stack-2",
 }
 
@@ -820,6 +834,21 @@ const AppearanceSection = () => {
                     }
                 />
                 <p class="settings-hint">Show how far you've scrolled in sidebar tabs.</p>
+            </div>
+            <div class="settings-group">
+                <h2>Tab child counter</h2>
+                <OptionCards
+                    name="tab-child-counter"
+                    label="Tab child counter"
+                    options={TAB_CHILD_COUNTERS}
+                    labels={TAB_CHILD_COUNTER_LABELS}
+                    icons={TAB_CHILD_COUNTER_ICONS}
+                    value={settings().tabChildCounter}
+                    onChange={(tabChildCounter) =>
+                        void window.arbor.setSettings({ tabChildCounter })
+                    }
+                />
+                <p class="settings-hint">Show how many child tabs a parent tab holds.</p>
             </div>
             <div class="settings-group">
                 <h2>URL bar</h2>

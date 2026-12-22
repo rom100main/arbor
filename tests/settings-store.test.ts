@@ -30,6 +30,7 @@ describe("fromPersistedSettings", () => {
             pinnedExtensionIds: ["a", "a", "", 3],
             sidebarVisibility: "folded",
             tabScrollIndicator: "everywhere",
+            tabChildCounter: "sometimes",
             autoHibernation: "invalid",
             urlBarVisibility: 1,
         })
@@ -39,6 +40,7 @@ describe("fromPersistedSettings", () => {
         expect(restored!.pinnedExtensionIds).toEqual(["a"])
         expect(restored!.sidebarVisibility).toBe(DEFAULT_SETTINGS.sidebarVisibility)
         expect(restored!.tabScrollIndicator).toBe("active")
+        expect(restored!.tabChildCounter).toBe("collapsed")
         expect(restored!.autoHibernation).toBe("normal")
         expect(restored!.urlBarVisibility).toBe(DEFAULT_SETTINGS.urlBarVisibility)
     })
@@ -66,6 +68,7 @@ describe("fromPersistedSettings", () => {
         expect(fromPersistedSettings(payload)).toEqual({
             ...payload,
             tabScrollIndicator: DEFAULT_SETTINGS.tabScrollIndicator,
+            tabChildCounter: DEFAULT_SETTINGS.tabChildCounter,
             autoHibernation: DEFAULT_SETTINGS.autoHibernation,
             downloadAskWhereToSave: true,
             historyEnabled: DEFAULT_SETTINGS.historyEnabled,
@@ -119,6 +122,26 @@ describe("settings store", () => {
             }),
         ))
 
+    it("persists the tab child counter setting and rejects unknown modes", () =>
+        runTest(
+            Effect.gen(function* () {
+                const first = yield* open()
+                expect((yield* first.store.get).tabChildCounter).toBe("collapsed")
+                yield* first.store.set({ tabChildCounter: "all" })
+                yield* Scope.close(first.scope, Exit.void)
+
+                const second = yield* open()
+                expect((yield* second.store.get).tabChildCounter).toBe("all")
+                expect(
+                    yield* Effect.flip(second.store.set({ tabChildCounter: "other" })),
+                ).toBeInstanceOf(SettingsRejected)
+                yield* second.store.set({ tabChildCounter: "off" })
+                expect((yield* second.store.get).tabChildCounter).toBe("off")
+                yield* Scope.close(second.scope, Exit.void)
+                expect((yield* (yield* open()).store.get).tabChildCounter).toBe("off")
+            }),
+        ))
+
     it("loads what a previous run wrote", () =>
         runTest(
             Effect.gen(function* () {
@@ -134,6 +157,7 @@ describe("settings store", () => {
                     pinnedExtensionIds: [],
                     sidebarVisibility: DEFAULT_SETTINGS.sidebarVisibility,
                     tabScrollIndicator: DEFAULT_SETTINGS.tabScrollIndicator,
+                    tabChildCounter: DEFAULT_SETTINGS.tabChildCounter,
                     autoHibernation: DEFAULT_SETTINGS.autoHibernation,
                     urlBarVisibility: DEFAULT_SETTINGS.urlBarVisibility,
                     downloadAskWhereToSave: DEFAULT_SETTINGS.downloadAskWhereToSave,

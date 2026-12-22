@@ -12,6 +12,9 @@ export type SidebarVisibility = (typeof SIDEBAR_VISIBILITIES)[number]
 export const TAB_SCROLL_INDICATORS = ["off", "active", "all"] as const
 export type TabScrollIndicator = (typeof TAB_SCROLL_INDICATORS)[number]
 
+export const TAB_CHILD_COUNTERS = ["off", "collapsed", "all"] as const
+export type TabChildCounter = (typeof TAB_CHILD_COUNTERS)[number]
+
 export const AUTO_HIBERNATION_MODES = ["aggressive", "normal", "never"] as const
 export type AutoHibernationMode = (typeof AUTO_HIBERNATION_MODES)[number]
 
@@ -116,6 +119,7 @@ export const DEFAULT_SETTINGS: Settings = {
     pinnedExtensionIds: [],
     sidebarVisibility: "compact",
     tabScrollIndicator: "active",
+    tabChildCounter: "collapsed",
     autoHibernation: "normal",
     urlBarVisibility: "displayed",
     downloadAskWhereToSave: true,

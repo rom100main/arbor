@@ -25,6 +25,10 @@ const PersistedSettings = Schema.Struct({
         Settings.fields.tabScrollIndicator,
         () => DEFAULT_SETTINGS.tabScrollIndicator,
     ),
+    tabChildCounter: orDefault(
+        Settings.fields.tabChildCounter,
+        () => DEFAULT_SETTINGS.tabChildCounter,
+    ),
     autoHibernation: orDefault(
         Settings.fields.autoHibernation,
         () => DEFAULT_SETTINGS.autoHibernation,
@@ -97,6 +101,7 @@ export const fromPersistedSettings = (data: unknown): Settings | null => {
         pinnedExtensionIds: cleanPinned(parsed.pinnedExtensionIds),
         sidebarVisibility: parsed.sidebarVisibility,
         tabScrollIndicator: parsed.tabScrollIndicator,
+        tabChildCounter: parsed.tabChildCounter,
         autoHibernation: parsed.autoHibernation,
         urlBarVisibility: parsed.urlBarVisibility,
         downloadAskWhereToSave: parsed.downloadAskWhereToSave,

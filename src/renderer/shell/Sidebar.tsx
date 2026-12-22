@@ -22,6 +22,7 @@ import { Tree } from "../common/Tree/Tree"
 import type { createTree } from "../common/Tree/tree-navigation"
 import { ContainerChip } from "./sidebar/ContainerChip/ContainerChip"
 import { createSwipeTracker } from "./sidebar/swipe"
+import { countDescendants, formatTabChildCount } from "./sidebar/TabRow/child-counter"
 import { TabContent } from "./sidebar/TabRow/TabContent"
 
 import "./Sidebar.css"
@@ -193,6 +194,7 @@ const TabPage = (props: {
     const tabs = createMemo(
         () => snapshot()?.tabs.filter((tab) => tab.containerId === props.containerId) ?? [],
     )
+    const descendantCounts = createMemo(() => countDescendants(tabs()))
     const settings = useSettings()
     const scroll = useTabScroll()
     let tree: (ReturnType<typeof createTree<TabId>> & { focusSelected: () => void }) | undefined
@@ -272,7 +274,24 @@ const TabPage = (props: {
                             : 0
                     }%`,
                 })}
-                leading={(tab) => <Favicon url={tab.favicon} grayscale={tab.hibernated} />}
+                leading={(tab, collapsed) => (
+                    <>
+                        <Favicon url={tab.favicon} grayscale={tab.hibernated} />
+                        <Show
+                            when={formatTabChildCount(
+                                descendantCounts().get(tab.id) ?? 0,
+                                collapsed,
+                                settings().tabChildCounter,
+                            )}
+                        >
+                            {(count) => (
+                                <span class="tab-child-count" aria-hidden="true">
+                                    {count()}
+                                </span>
+                            )}
+                        </Show>
+                    </>
+                )}
                 onToggle={(tabId) =>
                     void window.arbor.setCollapsed({
                         tabId,

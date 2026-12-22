@@ -64,25 +64,33 @@ export const TreeRow = (props: {
             onDrop={props.onDrop}
         >
             <Show when={props.leading}>
-                <span class={{ "row-leading": true, "has-children": props.hasChildren }}>
-                    {props.leading}
-                    <Show when={props.hasChildren && props.onToggle}>
-                        <button
-                            class="chevron overlay"
-                            type="button"
-                            aria-label={props.collapsed ? "Expand" : "Collapse"}
-                            onClick={(event) => {
-                                event.stopPropagation()
-                                props.onToggle?.()
-                            }}
-                        >
-                            <Icon
-                                name={props.collapsed ? "chevron-right" : "chevron-down"}
-                                size={12}
-                            />
-                        </button>
-                    </Show>
-                </span>
+                {(leading) => (
+                    <span
+                        class={{
+                            "row-leading": true,
+                            "has-children": props.hasChildren,
+                            collapsed: props.hasChildren && props.collapsed,
+                        }}
+                    >
+                        {leading()}
+                        <Show when={props.hasChildren && props.onToggle}>
+                            <button
+                                class="chevron overlay"
+                                type="button"
+                                aria-label={props.collapsed ? "Expand" : "Collapse"}
+                                onClick={(event) => {
+                                    event.stopPropagation()
+                                    props.onToggle?.()
+                                }}
+                            >
+                                <Icon
+                                    name={props.collapsed ? "chevron-right" : "chevron-down"}
+                                    size={12}
+                                />
+                            </button>
+                        </Show>
+                    </span>
+                )}
             </Show>
             {props.children}
         </li>
