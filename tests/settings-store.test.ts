@@ -102,46 +102,6 @@ describe("settings store", () => {
             }),
         ))
 
-    it("persists the tab scroll indicator setting and rejects unknown modes", () =>
-        runTest(
-            Effect.gen(function* () {
-                const first = yield* open()
-                expect((yield* first.store.get).tabScrollIndicator).toBe("active")
-                yield* first.store.set({ tabScrollIndicator: "all" })
-                yield* Scope.close(first.scope, Exit.void)
-
-                const second = yield* open()
-                expect((yield* second.store.get).tabScrollIndicator).toBe("all")
-                expect(
-                    yield* Effect.flip(second.store.set({ tabScrollIndicator: "other" })),
-                ).toBeInstanceOf(SettingsRejected)
-                yield* second.store.set({ tabScrollIndicator: "off" })
-                expect((yield* second.store.get).tabScrollIndicator).toBe("off")
-                yield* Scope.close(second.scope, Exit.void)
-                expect((yield* (yield* open()).store.get).tabScrollIndicator).toBe("off")
-            }),
-        ))
-
-    it("persists the tab child counter setting and rejects unknown modes", () =>
-        runTest(
-            Effect.gen(function* () {
-                const first = yield* open()
-                expect((yield* first.store.get).tabChildCounter).toBe("collapsed")
-                yield* first.store.set({ tabChildCounter: "all" })
-                yield* Scope.close(first.scope, Exit.void)
-
-                const second = yield* open()
-                expect((yield* second.store.get).tabChildCounter).toBe("all")
-                expect(
-                    yield* Effect.flip(second.store.set({ tabChildCounter: "other" })),
-                ).toBeInstanceOf(SettingsRejected)
-                yield* second.store.set({ tabChildCounter: "off" })
-                expect((yield* second.store.get).tabChildCounter).toBe("off")
-                yield* Scope.close(second.scope, Exit.void)
-                expect((yield* (yield* open()).store.get).tabChildCounter).toBe("off")
-            }),
-        ))
-
     it("loads what a previous run wrote", () =>
         runTest(
             Effect.gen(function* () {

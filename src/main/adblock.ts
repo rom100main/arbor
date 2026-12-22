@@ -47,7 +47,7 @@ export const matchesDisabledPattern = (patterns: readonly string[], url: string)
  * or cosmetically hidden by tracking/ad lists
  * (otherwise Cloudflare Turnstile / Managed Challenges loop).
  */
-export const isChallengeUrl = (url: string): boolean => {
+const isChallengeUrl = (url: string): boolean => {
     try {
         const { hostname, pathname } = new URL(url)
         const host = hostname.toLowerCase()

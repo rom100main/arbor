@@ -1,6 +1,6 @@
 import type { TabChildCounter } from "../../../../shared/settings"
 
-export interface TreeParentLink<Id extends string> {
+interface TreeParentLink<Id extends string> {
     readonly id: Id
     readonly parentId: Id | null
 }

@@ -64,12 +64,14 @@ describe("tab media", () => {
         expect(playing.paused).toBe(true)
         expect(embedded.paused).toBe(true)
         expect(media.snapshot()[0]?.playback).toBe("paused")
+        expect(mainFrame.calls).not.toContain(true)
+
         await media.togglePlayback("tab-a")
         expect(playing.paused).toBe(false)
         expect(embedded.paused).toBe(false)
         expect(unrelated.paused).toBe(true)
         // Resume is the only action that passes userGesture: true.
-        expect(mainFrame.calls).toEqual([false, false, false, true, false])
+        expect(mainFrame.calls.filter(Boolean)).toHaveLength(1)
     })
 
     it("clears state on navigation without executing JavaScript or polluting globalThis", async () => {

@@ -13,7 +13,7 @@ import { internalFavicon } from "./internal-page-urls"
 export const ERR_ABORTED = -3
 
 /** A URL worth recording as a tab's address (never empty or Chromium's internal error scheme). */
-export const isTrackableUrl = (url: string): boolean =>
+const isTrackableUrl = (url: string): boolean =>
     url.length > 0 && !url.startsWith("chrome-error://")
 
 /**

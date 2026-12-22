@@ -14,14 +14,13 @@ import type { ViewHandle } from "./host"
 import type { Overlays } from "./overlays"
 
 /** The largest number of highlights one page keeps: a pathological page must not tank the renderer. */
-export const MAX_HIGHLIGHTS = 10_000
+const MAX_HIGHLIGHTS = 10_000
 
 /** `RegExp` metacharacters, escaped so a literal find never acts as a pattern. */
-export const escapeRegExp = (literal: string): string =>
-    literal.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+const escapeRegExp = (literal: string): string => literal.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 
 /** Result of compiling a find: either a ready global `RegExp` or the error message. */
-export type BuiltFindRegExp =
+type BuiltFindRegExp =
     | { readonly ok: true; readonly regExp: RegExp }
     | { readonly ok: false; readonly error: string }
 
@@ -34,7 +33,7 @@ export type BuiltFindRegExp =
  * (`\b` also would, but lookaround handles queries that begin or end with a non-word character).
  * An invalid pattern is an expected answer, not a throw.
  */
-export const buildFindRegExp = (find: FindQuery): BuiltFindRegExp => {
+const buildFindRegExp = (find: FindQuery): BuiltFindRegExp => {
     const source = find.regex ? find.query : escapeRegExp(find.query)
     if (source.length === 0) return { ok: false, error: "" }
     const pattern = find.wholeWord ? `(?<!\\w)(?:${source})(?!\\w)` : source

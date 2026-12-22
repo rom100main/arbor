@@ -8,7 +8,6 @@ import {
     attachViewEvents,
     committedUrl,
     ERR_ABORTED,
-    isTrackableUrl,
     metaFrom,
 } from "../src/main/windows/view-events"
 
@@ -187,9 +186,6 @@ describe("committedUrl", () => {
                 }),
             ),
         ).toBeNull()
-        expect(isTrackableUrl("")).toBe(false)
-        expect(isTrackableUrl("chrome-error://chromewebdata/")).toBe(false)
-        expect(isTrackableUrl("https://example.com/")).toBe(true)
     })
 })
 

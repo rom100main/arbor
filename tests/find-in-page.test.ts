@@ -100,7 +100,6 @@ const fakePage = (options?: {
         handle,
         ops,
         isHighlighted: () => highlighted || active >= 0,
-        activeIndex: () => active,
         focusCount: () => focused,
         destroy: () => {
             destroyed = true
@@ -110,16 +109,12 @@ const fakePage = (options?: {
 
 const fakeOverlays = () => {
     let open = false
-    let showCalls = 0
-    let hideCalls = 0
     const overlays = {
         showFindBar: () => {
             open = true
-            showCalls += 1
         },
         hideFindBar: () => {
             open = false
-            hideCalls += 1
         },
         findBarOpen: () => open,
     }
@@ -127,8 +122,6 @@ const fakeOverlays = () => {
         // oxlint-disable-next-line typescript/no-unsafe-type-assertion
         overlays: overlays as unknown as Overlays,
         isOpen: () => open,
-        showCalls: () => showCalls,
-        hideCalls: () => hideCalls,
     }
 }
 

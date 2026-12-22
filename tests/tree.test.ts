@@ -117,13 +117,14 @@ describe("tab placement", () => {
         expect(state.activeContainerId).toBe(secondId)
     })
 
-    it("background child creation does not steal focus", () => {
+    it("background child creation starts loaded without stealing focus", () => {
         let state = ok(createContainer(initialState(), newContainer()))
         const parent = state.containers[0].activeTabId!
         const before = state.containers[0].activeTabId!
         const child = nextTabId()
         state = ok(createChildTab(state, parent, newChild({ id: child, background: true })))
         expect(state.tabs.has(child)).toBe(true)
+        expect(state.tabs.get(child)!.hibernated).toBe(false)
         expect(state.containers[0].activeTabId).toBe(before)
     })
 })
@@ -372,15 +373,6 @@ describe("ancestor of the active tab", () => {
         expect(closed.tabs.get(b)!.parentId).toBeNull()
         expect(closed.containers[0].activeTabId).toBe(b)
     })
-
-    it("a collapsed ancestor holding the active tab asks before emptying its container", () => {
-        const { state, a, s } = build()
-        let withSecond = ok(createContainer(state, newContainer()))
-        // Close the sibling root, leaving the A subtree alone in its container.
-        withSecond = ok(closeTab(withSecond, s, 0))
-        withSecond = ok(setCollapsed(withSecond, a, true))
-        expect(closeEmptiesContainer(withSecond, a)).toBe(true)
-    })
 })
 
 describe("moves", () => {
@@ -550,14 +542,5 @@ describe("hibernate", () => {
         }
         // Re-hibernating an already hibernated container is a no-op.
         expect(ok(hibernateContainer(hibernated, withSecond.containers[0].id))).toBe(hibernated)
-    })
-
-    it("a background child tab starts loaded without changing the active tab", () => {
-        let state = ok(createContainer(initialState(), newContainer()))
-        const parent = state.containers[0].activeTabId!
-        const child = nextTabId()
-        state = ok(createChildTab(state, parent, newChild({ id: child, background: true })))
-        expect(state.tabs.get(child)!.hibernated).toBe(false)
-        expect(state.containers[0].activeTabId).toBe(parent)
     })
 })

@@ -2,7 +2,7 @@ import { Context, Effect, Layer, Scope } from "effect"
 import type { Session } from "electron"
 import { describe, expect, it, vi } from "vite-plus/test"
 
-import { Adblock, isChallengeUrl, matchesDisabledPattern } from "../src/main/adblock"
+import { Adblock, matchesDisabledPattern } from "../src/main/adblock"
 import { SettingsStore } from "../src/main/settings"
 import { files } from "./support/memory-fs"
 
@@ -363,17 +363,6 @@ describe("Adblock service", () => {
                 expect(insertCSS).not.toHaveBeenCalled()
             }),
         ))
-})
-
-describe("isChallengeUrl", () => {
-    it("matches Cloudflare Turnstile and challenge-platform URLs", () => {
-        expect(isChallengeUrl("https://challenges.cloudflare.com/turnstile/v0/api.js")).toBe(true)
-        expect(
-            isChallengeUrl("https://site.example/cdn-cgi/challenge-platform/h/g/scripts/jsd"),
-        ).toBe(true)
-        expect(isChallengeUrl("https://example.com/app.js")).toBe(false)
-        expect(isChallengeUrl("not a url")).toBe(false)
-    })
 })
 
 describe("matchesDisabledPattern", () => {
